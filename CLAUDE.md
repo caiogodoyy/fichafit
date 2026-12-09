@@ -18,7 +18,7 @@ Os dados ficam só no `localStorage` do aparelho; o compartilhamento é por link
 ## Stack e comandos
 
 React 19, TypeScript 7, Vite 8, Tailwind CSS 4 (tema em `src/index.css`), `vite-plugin-pwa`, `lucide-react`,
-`lz-string` (só para ler links antigos), `sharp` (só nos scripts de imagem).
+`lz-string` (só para ler links antigos), `@fontsource-variable/*`, `sharp` (só nos scripts de imagem).
 
 ```bash
 npm run dev            # http://localhost:5173  (-- --host para testar no celular)
@@ -81,19 +81,30 @@ O link não leva os checks de "feito" nem o perfil.
 - Ao salvar, o blur do campo ativo é forçado antes (no iOS tocar em botão não tira o foco).
 
 **Dia**
-- Edição permite: título (grupamento), aquecimento (placeholder "Ex.: Mobilidade de ombro"), cardio,
+- O título do dia **não é editável**: `dayTitle` (`plan.ts`) o gera dos grupos dos exercícios, sem nomes de
+  grupamento. Vale a primeira regra: perna (quadríceps, posteriores, glúteos) + peito/costas = FULL BODY; perna =
+  INFERIOR; bíceps + tríceps sem peito/costas = BRAÇOS; empurrar (peito, tríceps) + puxar (costas, bíceps) =
+  SUPERIOR; puxar = PULL; empurrar = PUSH; só ombros = OMBROS; só abdômen/panturrilha = CORE.
+  `Day.title` continua no modelo e no link só por compatibilidade, sem aparecer.
+- Edição permite: aquecimento (placeholder "Ex.: Mobilidade de ombro"), cardio,
   adicionar/remover/reordenar exercícios, **trocar o dia inteiro com outro** (mesmo vazio) e **limpar o dia**.
 - Séries, reps e descanso são **dropdowns**: séries 1–8; reps `6 - 8`, `8 - 10`, `10 - 12`, `12 - 15`, `Falha`,
   `30s`, `45s`, `60s`; descanso 30–120 s. Valor importado fora da lista aparece como opção extra.
 - Carga: confirmada no blur (para `Ant:` registrar o valor certo, e não um dígito parcial).
 - Duração é **estimada automaticamente** (não editável): série 55 s, unilateral 85 s, 120 s de troca por exercício,
-  mais os descansos. A segunda de um treino comum (6 exercícios, 19 séries) deve dar pelo menos 50 min.
+  mais os descansos. A faixa do dia mostra a soma do treino com os minutos de cardio (cardio só em km não soma).
+  A segunda de um treino comum (6 exercícios, 19 séries) deve dar pelo menos 50 min.
 
 **Cardio** (substituiu "Observações")
 - Dropdown de tipo + min e/ou km. Zero conta como vazio. Com tipo escolhido, exige min **ou** km para salvar.
+- Travado, o box só aparece se houver cardio. Dia só com cardio se chama **Somente cardio** (não "descanso ativo").
 
-**Cores das abas:** treino = navy (verde quando selecionada); descanso ativo (só cardio) = azul-claro (sky);
-descanso = cinza tracejado.
+**Cores das abas:** a cor indica o tipo (treino = navy; somente cardio = esmeralda; descanso = cinza
+tracejado). Não selecionada = tom claro; selecionada = sólida.
+
+**Visual:** cartões arredondados sobre fundo cinza claro (faixa do dia, tabela, cardio). O botão travado diz
+**Modo Treino** (ícone de cadeado, sem emoji); o aquecimento aparece sem emoji. Na tabela a dica é cortada em uma
+linha (completa no popup da imagem).
 
 **Conclusão:** ao marcar o último exercício, popup animado de parabéns; ao fechar, reseta os checks do dia.
 
@@ -101,7 +112,9 @@ descanso = cinza tracejado.
 
 **Menu:** compartilhar no WhatsApp, copiar link, carregar template, apagar tudo. Importar por link só **substitui**.
 
-**Marca:** navy `#0f2147`, verde `#0aa890`. Título da aba do navegador: só `FichaFit`.
+**Marca:** navy `#0f172a`, esmeralda `#10b981` (`#059669` para texto, hover e fundo com texto branco). Fontes:
+Plus Jakarta Sans 800 no nome do app (`font-brand`), Inter no resto; empacotadas via `@fontsource-variable`
+(sem CDN, para funcionar offline). Logo, ícones e ilustrações ainda usam `#0f2147`/`#0aa890`. Título da aba do navegador: só `FichaFit`.
 
 ## Removido de propósito (não reintroduzir sem pedido)
 
