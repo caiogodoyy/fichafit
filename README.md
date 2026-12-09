@@ -6,7 +6,7 @@ Ficha de treino semanal em PWA — mobile-first, offline-first, sem backend e se
 - **Tabela** `IMG | EXERCÍCIO | SÉRIES | REPS | DESCANSO | CARGA` com carga anterior (`Ant:`), cronômetro flutuante e check de conclusão.
 - **Persistência**: `localStorage` em tempo real + `navigator.storage.persist()`.
 - **Compartilhar**: link compacto (`?p=…`, formato binário em base64url; links antigos `?plan=…` ainda abrem) via WhatsApp/`navigator.share`; ao abrir o link, o app oferece importar e substituir a ficha.
-- **Copiar link**: copia o mesmo link para guardar onde preferir.
+- **Importar link**: cole o link recebido para carregar a ficha dentro do app (no iPhone, o link aberto direto vai para o Safari, que guarda os dados separado do app instalado).
 - **Imagens**: `public/exercises/<slug>.png` (lista em `public/exercises/README.md`); há fallback quando ausentes.
 
 ## Desenvolvimento

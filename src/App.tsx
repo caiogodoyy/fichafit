@@ -6,6 +6,7 @@ import ExerciseTable from './components/ExerciseTable'
 import RestTimer from './components/RestTimer'
 import ImageModal from './components/ImageModal'
 import ImportModal from './components/ImportModal'
+import ImportLinkModal from './components/ImportLinkModal'
 import MenuSheet from './components/MenuSheet'
 import InfoModal from './components/InfoModal'
 import { cardioLabel } from './lib/plan'
@@ -20,7 +21,7 @@ import ExercisePicker from './components/ExercisePicker'
 import { DAY_META, type Day, type Plan, type PlanExercise } from './lib/types'
 import { dayTitle, emptyCardio, emptyPlan, hasCardio, resetDay, resolveExercise, todayIndex } from './lib/plan'
 import { loadPlan, requestPersistence, savePlan } from './lib/storage'
-import { clearPlanFromLocation, copyShareLink, readPlanFromLocation, shareToWhatsApp } from './lib/share'
+import { clearPlanFromLocation, readPlanFromLocation, shareToWhatsApp } from './lib/share'
 
 type Pending = Plan | null
 
@@ -32,6 +33,7 @@ export default function App() {
   const [zoom, setZoom] = useState<PlanExercise | null>(null)
   const [menu, setMenu] = useState(false)
   const [info, setInfo] = useState(false)
+  const [pasting, setPasting] = useState(false)
   const [picker, setPicker] = useState(false)
   const [templates, setTemplates] = useState(false)
   const [swapping, setSwapping] = useState(false)
@@ -143,11 +145,6 @@ export default function App() {
 
   const askReplace = (c: Pick<ConfirmState, 'title' | 'message' | 'confirmLabel' | 'danger'>, next: Plan) =>
     setConfirm({ ...c, onConfirm: () => { setPlan(next); setMenu(false); notify('Ficha atualizada') } })
-
-  const doCopy = async () => {
-    setMenu(false)
-    notify((await copyShareLink(plan)) ? 'Link copiado!' : 'Não foi possível copiar')
-  }
 
   const closePending = () => { clearPlanFromLocation(); setPending(null) }
   const estimate = useMemo(() => estimateMinutes(day.exercises), [day.exercises])
@@ -265,9 +262,10 @@ export default function App() {
           askReplace({ title: 'Substituir a ficha atual?', message: `Sua ficha será trocada pelo template "${t.name}". Cargas e cardio ficam vazios.`, confirmLabel: 'Substituir' }, buildPlanFromTemplate(t))
         }} />
       )}
+      {pasting && <ImportLinkModal onClose={() => setPasting(false)} onImport={(p) => { setPasting(false); setPending(p) }} />}
       {info && <InfoModal onClose={() => setInfo(false)} />}
       {menu && (
-        <MenuSheet onInfo={() => { setMenu(false); setInfo(true) }} onClose={() => setMenu(false)} onShare={doShare} onCopy={doCopy}
+        <MenuSheet onInfo={() => { setMenu(false); setInfo(true) }} onClose={() => setMenu(false)} onShare={doShare} onImport={() => { setMenu(false); setPasting(true) }}
           onTemplates={() => { setMenu(false); setTemplates(true) }}
           onClear={() => askReplace({ title: 'Apagar toda a ficha?', message: 'Todos os dias, exercícios e cargas serão apagados. Esta ação não pode ser desfeita.', confirmLabel: 'Apagar tudo', danger: true }, emptyPlan())} />
       )}

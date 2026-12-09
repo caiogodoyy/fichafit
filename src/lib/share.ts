@@ -60,12 +60,24 @@ export async function shareToWhatsApp(plan: Plan): Promise<'native' | 'whatsapp'
   return 'whatsapp'
 }
 
-export function readPlanFromLocation(): Plan | null {
-  const params = new URLSearchParams(window.location.search)
+function readPlanFromParams(params: URLSearchParams): Plan | null {
   const p = params.get('p')
   if (p) return decodePlan(p)
   const legacy = params.get('plan')
   return legacy ? decodePlan(legacy, true) : null
+}
+
+export const readPlanFromLocation = () => readPlanFromParams(new URLSearchParams(window.location.search))
+
+/** Lê a ficha de um texto colado: o link sozinho ou a mensagem inteira do WhatsApp. */
+export function readPlanFromText(text: string): Plan | null {
+  const url = text.match(/https?:\/\/\S+/)?.[0]
+  if (!url) return null
+  try {
+    return readPlanFromParams(new URL(url).searchParams)
+  } catch {
+    return null
+  }
 }
 
 export function clearPlanFromLocation() {
@@ -73,23 +85,4 @@ export function clearPlanFromLocation() {
   u.searchParams.delete('p')
   u.searchParams.delete('plan')
   window.history.replaceState({}, '', u.pathname + u.search + u.hash)
-}
-
-/** Copia o link da ficha para a área de transferência. */
-export async function copyShareLink(plan: Plan): Promise<boolean> {
-  const url = buildShareUrl(plan)
-  try {
-    await navigator.clipboard.writeText(url)
-    return true
-  } catch {
-    // Fallback para contextos sem Clipboard API (HTTP, navegadores antigos)
-    const ta = document.createElement('textarea')
-    ta.value = url
-    ta.style.cssText = 'position:fixed;opacity:0'
-    document.body.appendChild(ta)
-    ta.select()
-    const ok = document.execCommand('copy')
-    ta.remove()
-    return ok
-  }
 }

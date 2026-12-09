@@ -52,7 +52,7 @@ Não há testes automatizados nem linter.
 | `src/components/` | UI. `ExerciseTable` (tabela e dropdowns), `Header` (cadeado/Salvar), `CardioBlock`, `RestTimer`, `MenuSheet`, `Modal` (base de todos os popups) e os popups específicos |
 | `src/lib/plan.ts` | `emptyPlan`, `newExercise`, `resolveExercise`, cardio, `sanitizePlan` (todo dado externo passa por ele) |
 | `src/lib/codec.ts` | Formato binário compacto do link (documentado no topo do arquivo) |
-| `src/lib/share.ts` | Montagem/leitura do link, `navigator.share`/WhatsApp, copiar link |
+| `src/lib/share.ts` | Montagem/leitura do link, `navigator.share`/WhatsApp, leitura de link colado |
 | `src/lib/storage.ts` | `localStorage` (chave `fichafit:plan:v1`) e `navigator.storage.persist()` |
 | `src/lib/duration.ts` | Estimativa de duração do treino (constantes no topo) |
 | `src/data/` | `exercises.ts` (58), `templates.ts` (9), `options.ts`, `dictionary.ts`, `cardio.ts` |
@@ -115,7 +115,8 @@ compartilhamento nativo; sem suporte a arquivos, vai só o texto por `wa.me`.
 **Informativo:** item "Como usar" do menu abre `InfoModal`: instalar no **iPhone** (só iPhone), por que, e
 compartilhar a ficha. Curto e guiado por ícones.
 
-**Menu:** compartilhar no WhatsApp, copiar link, carregar template, como usar, apagar tudo. Importar por link só **substitui**.
+**Menu:** compartilhar no WhatsApp, importar link, carregar template, como usar, apagar tudo. Importar por link só **substitui**.
+"Importar link" existe porque no iPhone o link abre no Safari, cujo `localStorage` é separado do app da tela inicial.
 
 **Marca:** navy `#0f172a`, esmeralda `#10b981` (`#059669` para texto, hover e fundo com texto branco). Fontes:
 Plus Jakarta Sans 800 no nome do app (`font-brand`), Inter no resto; empacotadas via `@fontsource-variable`
@@ -125,7 +126,7 @@ Plus Jakarta Sans 800 no nome do app (`font-brand`), Inter no resto; empacotadas
 
 Card de aluno/objetivo/semana/frequência; campos "Foco" e duração manual; observações em texto livre;
 exportar/restaurar backup `.json`; mesclar fichas; ficha de exemplo (virou templates);
-botões de WhatsApp/copiar na tela principal.
+botões de WhatsApp/copiar na tela principal; item "Copiar link" do menu.
 
 `Plan.profile` ainda existe no modelo, sem uso na interface.
 

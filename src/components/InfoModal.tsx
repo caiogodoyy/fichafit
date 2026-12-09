@@ -44,7 +44,7 @@ export default function InfoModal({ onClose }: { onClose: () => void }) {
         <section className="py-5">
           <h3 className={heading}>Compartilhar a ficha</h3>
           <Row items={SHARE} arrows />
-          <p className={note}>Quem importar tem a ficha substituída.</p>
+          <p className={note}>No iPhone: copie o link e use Menu › Importar link no app. A ficha atual é substituída.</p>
         </section>
       </div>
     </Modal>
