@@ -55,7 +55,7 @@ Não há testes automatizados nem linter.
 | `src/lib/share.ts` | Montagem/leitura do link, `navigator.share`/WhatsApp, leitura de link colado |
 | `src/lib/storage.ts` | `localStorage` (chave `fichafit:plan:v1`) e `navigator.storage.persist()` |
 | `src/lib/duration.ts` | Estimativa de duração do treino (constantes no topo) |
-| `src/data/` | `exercises.ts` (58), `templates.ts` (9), `options.ts`, `dictionary.ts`, `cardio.ts` |
+| `src/data/` | `exercises.ts` (88), `templates.ts` (9), `options.ts`, `dictionary.ts`, `cardio.ts` |
 | `scripts/exercise-art/` | Gerador das ilustrações: `figure.mjs` (boneco/equipamentos), `poses.mjs` (poses por slug), `build.mjs` |
 
 ## Contratos que não podem quebrar (links já enviados)
@@ -134,7 +134,8 @@ botões de WhatsApp/copiar na tela principal; item "Copiar link" do menu.
 
 - Quase tudo foi validado só por `npm run build`; os fluxos não foram testados em navegador nem em celular.
 - Imagens dos exercícios são ilustrações geradas por código; as mais fracas: supino fechado, crucifixo reto e
-  inverso, remada unilateral, flexão, agachamento hack, glúteo 4 apoios, abdominal oblíquo, leg press.
+  inverso, remada unilateral, flexão, agachamento hack, glúteo 4 apoios, abdominal oblíquo, leg press, remada baixa com barra,
+  cadeira adutora, crucifixo inclinado, agachamento no Smith, afundo com barra, hip thrust na máquina.
 - O WhatsApp não permite esconder parte do link. Um link curto real exigiria servidor (ex.: função + KV na
   Cloudflare); foi discutido e **não** implementado.
 

@@ -124,6 +124,7 @@ export function solve(p, view = 'side', tag = '') {
   J.hand = J.arms[0].wr; J.hand2 = J.arms[1].wr
   J.foot = J.legs[0].an; J.foot2 = J.legs[1].an
   J.warns = warns
+  J.plainLeg = p.plainLeg // índice da perna sem destaque (unilaterais)
   return J
 }
 
@@ -153,8 +154,9 @@ export function drawFigure(J, hl = [], held = '') {
   }
   const legSvg = (Lg, far) => {
     const base = far ? C.skinFar : C.skin
-    const th = has('quad') || has('ham') || has('adductor') ? C.teal : base
-    const sh = has('calf') ? C.teal : base
+    const plain = J.legs[J.plainLeg] === Lg
+    const th = !plain && (has('quad') || has('ham') || has('adductor')) ? C.teal : base
+    const sh = !plain && has('calf') ? C.teal : base
     pt(Lg.toe[0], Lg.toe[1], 12); pt(Lg.heel[0], Lg.heel[1], 12)
     return footSvg(Lg, far) + limb([Lg.hip, Lg.kn, Lg.an], [W.th, W.sh], [th, sh])
   }
@@ -300,3 +302,14 @@ export function arrow(p, q, bulge = 0, color = C.teal) {
 }
 
 export function barEnd(c, r = 10) { pt(c[0], c[1], r + 3); return circle(c, r, C.eqPale, C.navy, 4) }
+
+/** pegador triângulo: base na mão c, vértice virado para o ponto de ancoragem (cabo ou barra) */
+export function triGrip(c, anchor, len = 30, half = 19) {
+  const dx = anchor[0] - c[0], dy = anchor[1] - c[1], d = Math.hypot(dx, dy) || 1
+  const ux = dx / d, uy = dy / d
+  const apex = [c[0] + ux * len, c[1] + uy * len]
+  const b1 = [c[0] - uy * half, c[1] + ux * half], b2 = [c[0] + uy * half, c[1] - ux * half]
+  pt(apex[0], apex[1], 6); pt(b1[0], b1[1], 8); pt(b2[0], b2[1], 8)
+  const sides = [[b1, b2], [b1, apex], [b2, apex]]
+  return sides.map(([p, q]) => line(p, q, 7 + OUT * 2, C.navy)).join('') + sides.map(([p, q]) => line(p, q, 7, C.eqPale)).join('')
+}

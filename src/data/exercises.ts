@@ -91,11 +91,43 @@ const RAW: [string, string, MuscleGroup, string][] = [
   ['abdominal-na-polia', 'Abdominal na Polia', 'Abdômen', 'Flexione o tronco, quadril parado'],
   ['elevacao-de-pernas', 'Elevação de Pernas', 'Abdômen', 'Sem embalo, controle a descida'],
   ['abdominal-obliquo', 'Abdominal Oblíquo', 'Abdômen', 'Gire o tronco levando o cotovelo ao joelho oposto'],
+  // Acrescentados depois (sempre no final, fora da ordem por grupo)
+  ['step-up', 'Step Up', 'Quadríceps', 'Suba empurrando pelo pé da frente, sem impulso do de trás'],
+  ['stiff-unilateral', 'Stiff Unilateral', 'Posteriores', 'Quadril alinhado, perna livre estende para trás'],
+  ['equilibrio-unipodal-lateral', 'Equilíbrio Unipodal com Deslocamento Lateral', 'Glúteos', 'Num pé só, passe o peso de uma mão à outra sem desequilibrar'],
+  ['pistol-squat', 'Pistol Squat', 'Quadríceps', 'Perna livre estendida à frente, calcanhar no chão'],
+  ['puxada-triangulo', 'Puxada Frontal (Triângulo)', 'Costas', 'Puxe o triângulo ao peito, cotovelos para baixo'],
+  ['remada-baixa-barra', 'Remada Baixa com Barra', 'Costas', 'Puxe a barra ao abdômen sem balançar o tronco'],
+  ['remada-cavalinho', 'Remada Cavalinho (Triângulo)', 'Costas', 'Tronco inclinado e firme, puxe ao peito'],
+  ['supino-reto-maquina', 'Supino Reto na Máquina', 'Peito', 'Escápulas no apoio, empurre sem tirar os ombros do encosto'],
+  ['supino-inclinado-maquina', 'Supino Inclinado na Máquina', 'Peito', 'Pegadores na linha do peito alto, volta controlada'],
+  ['supino-reto-halteres', 'Supino Reto com Halteres', 'Peito', 'Desça até alongar o peito, suba sem bater os halteres'],
+  ['crucifixo-inclinado-halteres', 'Crucifixo Inclinado com Halteres', 'Peito', 'Banco 30°, cotovelos levemente flexionados'],
+  ['supino-inclinado-barra', 'Supino Inclinado com Barra', 'Peito', 'Banco 30°, barra desce no peito alto'],
+  ['puxada-articulada', 'Puxada Articulada na Máquina', 'Costas', 'Peito no apoio, puxe levando os cotovelos para baixo'],
+  ['remada-maquina', 'Remada na Máquina', 'Costas', 'Peito apoiado, junte as escápulas no final'],
+  ['remada-curvada-halteres', 'Remada Curvada com Halteres', 'Costas', 'Tronco ~45°, cotovelos rentes ao corpo'],
+  ['desenvolvimento-maquina', 'Desenvolvimento na Máquina', 'Ombros', 'Lombar no encosto, empurre sem travar os cotovelos'],
+  ['elevacao-lateral-maquina', 'Elevação Lateral na Máquina', 'Ombros', 'Eleve pelos cotovelos até a altura dos ombros'],
+  ['crucifixo-inverso-maquina', 'Crucifixo Inverso na Máquina', 'Ombros', 'Peito no apoio, abra os braços sem encolher os ombros'],
+  ['encolhimento-barra', 'Encolhimento com Barra', 'Ombros', 'Suba os ombros sem dobrar os cotovelos'],
+  ['rosca-scott-maquina', 'Rosca Scott na Máquina', 'Bíceps', 'Braços colados no apoio, volta lenta'],
+  ['rosca-direta-halteres', 'Rosca Direta com Halteres', 'Bíceps', 'Palmas para cima, cotovelos fixos'],
+  ['triceps-maquina', 'Tríceps na Máquina', 'Tríceps', 'Cotovelos junto ao corpo, estenda por completo'],
+  ['triceps-testa-halteres', 'Tríceps Testa com Halteres', 'Tríceps', 'Braços parados, só os antebraços se movem'],
+  ['agachamento-smith', 'Agachamento no Smith', 'Quadríceps', 'Pés um pouco à frente da barra, coluna neutra'],
+  ['agachamento-goblet', 'Agachamento Goblet', 'Quadríceps', 'Halter junto ao peito, desça entre os joelhos'],
+  ['afundo-barra', 'Afundo com Barra', 'Quadríceps', 'Barra nas costas, tronco ereto, joelho quase no chão'],
+  ['cadeira-adutora', 'Cadeira Adutora', 'Glúteos', 'Feche as pernas com controle, volte devagar'],
+  ['levantamento-terra-halteres', 'Levantamento Terra com Halteres', 'Costas', 'Halteres ao lado das pernas, coluna sempre neutra'],
+  ['hip-thrust-maquina', 'Hip Thrust na Máquina', 'Glúteos', 'Queixo no peito, contraia forte no topo'],
+  ['panturrilha-em-pe-halteres', 'Panturrilha em Pé com Halteres', 'Panturrilha', 'Suba na ponta dos pés e pause no alto'],
 ]
 
 const UNILATERAL = new Set([
   'remada-unilateral-halter', 'rosca-concentrada', 'triceps-coice', 'afundo-halteres',
   'agachamento-bulgaro', 'flexora-em-pe', 'gluteo-4-apoios-polia',
+  'step-up', 'stiff-unilateral', 'equilibrio-unipodal-lateral', 'pistol-squat',
 ])
 
 export const EXERCISES: Exercise[] = RAW.map(([slug, name, muscleGroup, tip]) => ({
