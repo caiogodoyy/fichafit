@@ -1,7 +1,7 @@
 # Imagens dos exercícios
 
 Coloque aqui uma imagem por exercício, com o **nome de arquivo exato** abaixo (`.png`).
-Tamanho recomendado: **256×256 px** (quadrada, fundo claro/branco) — o app exibe miniaturas de ~56px e amplia em modal.
+Tamanho recomendado: **384×384 px** (quadrada, fundo claro/branco) — o app exibe miniaturas de ~56px e amplia em modal.
 Se o arquivo não existir, o app mostra um ícone de fallback.
 
 Para usar `.webp`, ajuste o sufixo em `src/data/exercises.ts`.
