@@ -11,7 +11,7 @@ export const uid = () =>
   (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`)
 
 export function newExercise(exId: string, partial: Partial<PlanExercise> = {}): PlanExercise {
-  return { uid: uid(), exId, series: 3, reps: '8 - 12', rest: 60, load: null, prevLoad: null, done: false, ...partial }
+  return { uid: uid(), exId, series: 3, reps: '8 - 10', rest: 60, load: null, prevLoad: null, done: false, ...partial }
 }
 
 /** Resolve os dados de exibição (catálogo ou personalizado). */
@@ -29,68 +29,11 @@ export function resolveExercise(pe: PlanExercise): Exercise {
   }
 }
 
-const ex = (id: string, series: number, reps: string, rest: number, load: number | null) =>
-  newExercise(id, { series, reps, rest, load })
-
 export function emptyPlan(): Plan {
   return {
     v: 1,
     profile: { name: '', goal: '', week: '', frequency: '' },
     days: DAY_META.map((d) => ({ key: d.key, title: '', warmup: '', cardio: emptyCardio(), exercises: [] })),
-    updatedAt: Date.now(),
-  }
-}
-
-/** Ficha de exemplo (opcional, via menu). */
-export function defaultPlan(): Plan {
-  const days: Day[] = DAY_META.map((d) => ({
-    key: d.key, title: '', warmup: '', cardio: emptyCardio(), exercises: [],
-  }))
-  const set = (i: number, p: Partial<Day>) => Object.assign(days[i], p)
-  set(0, {
-    title: 'Peito, Ombros & Tríceps', warmup: '5 min esteira',
-    cardio: { type: 'Esteira', minutes: 20, km: null },
-    exercises: [
-      ex('supino-reto-barra', 4, '8 - 12', 90, 40), ex('supino-inclinado-halteres', 3, '10 - 12', 75, 16),
-      ex('crossover-polia', 3, '12 - 15', 60, 15), ex('desenvolvimento-halteres', 3, '10 - 12', 75, 14),
-      ex('elevacao-lateral', 3, '12 - 15', 45, 8), ex('triceps-pulley-corda', 3, '10 - 12', 60, 20),
-    ],
-  })
-  set(1, {
-    title: 'Costas & Bíceps', warmup: '5 min remo leve',
-    exercises: [
-      ex('puxada-frontal', 4, '8 - 12', 90, 45), ex('remada-baixa-triangulo', 3, '10 - 12', 75, 40),
-      ex('remada-unilateral-halter', 3, '10 - 12', 60, 20), ex('rosca-direta-barra', 3, '10 - 12', 60, 25),
-      ex('rosca-martelo', 3, '12', 45, 12),
-    ],
-  })
-  set(2, {
-    title: 'Quadríceps & Panturrilha', warmup: '5 min bike',
-    exercises: [
-      ex('agachamento-livre', 4, '8 - 10', 120, 60), ex('leg-press-45', 4, '10 - 12', 90, 160),
-      ex('cadeira-extensora', 3, '12 - 15', 60, 40), ex('panturrilha-em-pe', 4, '15', 45, 50),
-    ],
-  })
-  set(3, {
-    title: 'Posteriores & Glúteos', warmup: '5 min bike',
-    exercises: [
-      ex('stiff-barra', 4, '8 - 12', 90, 40), ex('mesa-flexora', 3, '10 - 12', 60, 35),
-      ex('hip-thrust', 4, '10 - 12', 90, 60), ex('abdutora', 3, '15', 45, 45),
-    ],
-  })
-  set(4, {
-    title: 'Ombros, Peito & Abdômen', warmup: '5 min esteira',
-    exercises: [
-      ex('desenvolvimento-militar-barra', 4, '8 - 10', 90, 30), ex('elevacao-lateral', 4, '12 - 15', 45, 8),
-      ex('peck-deck', 3, '12 - 15', 60, 35), ex('abdominal-crunch', 3, '15 - 20', 45, null),
-      ex('prancha-isometrica', 3, '45s', 45, null),
-    ],
-  })
-  set(5, { cardio: { type: 'Caminhada', minutes: 40, km: null } }) // descanso ativo
-  return {
-    v: 1,
-    profile: { name: 'Meu treino', goal: 'Hipertrofia', week: 'Semana 1', frequency: '5x por semana' },
-    days,
     updatedAt: Date.now(),
   }
 }
