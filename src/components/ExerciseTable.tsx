@@ -3,6 +3,7 @@ import type { PlanExercise } from '../lib/types'
 import { resolveExercise } from '../lib/plan'
 import ExerciseThumb from './ExerciseThumb'
 import { NumberInput } from './Field'
+import { REPS_OPTIONS, REST_OPTIONS, SERIES_OPTIONS } from '../data/options'
 
 export const GRID = 'grid grid-cols-[52px_minmax(0,1fr)_28px_44px_44px_58px] gap-x-1.5 items-center'
 
@@ -15,6 +16,19 @@ interface Props {
   onRemove: (uid: string) => void
   onZoom: (pe: PlanExercise) => void
   onTimer: (seconds: number) => void
+}
+
+/** Dropdown compacto; se o valor atual não estiver na lista (ex.: ficha importada), ele é incluído. */
+function Pick<T extends string | number>({ value, options, onPick, label, suffix = '', className = '' }: {
+  value: T; options: readonly T[]; onPick: (v: string) => void; label: string; suffix?: string; className?: string
+}) {
+  const list = options.includes(value) ? options : [...options, value]
+  return (
+    <select aria-label={label} value={String(value)} onChange={(e) => onPick(e.target.value)}
+      className={`w-full appearance-none rounded border border-navy-100 bg-white py-1 text-center font-bold outline-none focus:border-emerald-brand ${className}`}>
+      {list.map((o) => <option key={String(o)} value={String(o)}>{o}{suffix}</option>)}
+    </select>
+  )
 }
 
 const fmtKg = (n: number) => `${Number.isInteger(n) ? n : n.toString().replace('.', ',')}`
@@ -67,17 +81,16 @@ export default function ExerciseTable({ exercises, locked, onChange, onLoadChang
                 {locked ? (
                   <span className="text-center text-sm font-bold">{pe.series}</span>
                 ) : (
-                  <NumberInput ariaLabel="Séries" value={pe.series} min={1}
-                    onCommit={(v) => onChange(pe.uid, { series: Math.round(v ?? 1) })} className="w-full py-1 text-sm font-bold" />
+                  <Pick label="Séries" value={pe.series} options={SERIES_OPTIONS} className="text-sm"
+                    onPick={(v) => onChange(pe.uid, { series: Number(v) })} />
                 )}
 
                 {/* REPS */}
                 {locked ? (
                   <span className="text-center text-xs font-semibold whitespace-nowrap">{pe.reps}</span>
                 ) : (
-                  <input aria-label="Repetições" value={pe.reps} maxLength={12}
-                    onChange={(e) => onChange(pe.uid, { reps: e.target.value })}
-                    className="w-full rounded border border-navy-100 bg-white py-1 text-center text-xs font-semibold outline-none focus:border-emerald-brand" />
+                  <Pick label="Repetições" value={pe.reps} options={REPS_OPTIONS} className="text-[11px]"
+                    onPick={(v) => onChange(pe.uid, { reps: v })} />
                 )}
 
                 {/* DESCANSO */}
@@ -93,8 +106,8 @@ export default function ExerciseTable({ exercises, locked, onChange, onLoadChang
                     <span className="text-xs font-bold leading-none">{pe.rest}s</span>
                   </button>
                 ) : (
-                  <NumberInput ariaLabel="Descanso em segundos" value={pe.rest} min={0} step={5}
-                    onCommit={(v) => onChange(pe.uid, { rest: Math.round(v ?? 0) })} className="w-full py-1 text-xs font-bold" />
+                  <Pick label="Descanso em segundos" value={pe.rest} options={REST_OPTIONS} suffix="s" className="text-[11px]"
+                    onPick={(v) => onChange(pe.uid, { rest: Number(v) })} />
                 )}
 
                 {/* CARGA */}
