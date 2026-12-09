@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Plus, RotateCcw, Moon } from 'lucide-react'
+import { Plus, RotateCcw, Moon, ArrowLeftRight, Eraser } from 'lucide-react'
 import Header from './components/Header'
 import { TextField } from './components/Field'
 import ExerciseTable from './components/ExerciseTable'
@@ -12,9 +12,12 @@ import { estimateMinutes } from './lib/duration'
 import CelebrationModal from './components/CelebrationModal'
 import ConfirmModal, { type ConfirmState } from './components/ConfirmModal'
 import CardioBlock from './components/CardioBlock'
+import DaySwapPicker from './components/DaySwapPicker'
+import TemplatePicker from './components/TemplatePicker'
+import { buildPlanFromTemplate } from './data/templates'
 import ExercisePicker from './components/ExercisePicker'
 import { DAY_META, type Day, type Plan, type PlanExercise } from './lib/types'
-import { defaultPlan, emptyPlan, hasCardio, resetDay, resolveExercise, todayIndex } from './lib/plan'
+import { emptyCardio, emptyPlan, hasCardio, resetDay, resolveExercise, todayIndex } from './lib/plan'
 import { loadPlan, requestPersistence, savePlan } from './lib/storage'
 import { clearPlanFromLocation, copyShareLink, readPlanFromLocation, shareToWhatsApp } from './lib/share'
 
@@ -28,6 +31,8 @@ export default function App() {
   const [zoom, setZoom] = useState<PlanExercise | null>(null)
   const [menu, setMenu] = useState(false)
   const [picker, setPicker] = useState(false)
+  const [templates, setTemplates] = useState(false)
+  const [swapping, setSwapping] = useState(false)
   const [pending, setPending] = useState<Pending>(() => {
     const p = readPlanFromLocation()
     return p ?? null
@@ -79,6 +84,23 @@ export default function App() {
       title: 'Remover exercício?', message: `"${resolveExercise(pe).name}" será removido deste dia.`,
       confirmLabel: 'Remover', danger: true, onConfirm: () => patchExercises((l) => l.filter((e) => e.uid !== uid)),
     })
+  }
+
+  const dayIsEmpty = day.exercises.length === 0 && !day.title && !day.warmup && !hasCardio(day.cardio)
+  const clearDay = () =>
+    setConfirm({
+      title: `Limpar ${DAY_META[dayIdx].long}?`, message: 'Exercícios, grupamento, aquecimento e cardio deste dia serão apagados. A alteração só é gravada ao tocar em Salvar.',
+      confirmLabel: 'Limpar dia', danger: true,
+      onConfirm: () => patchDay({ title: '', warmup: '', cardio: emptyCardio(), exercises: [] }),
+    })
+  const swapDays = (to: number) => {
+    const from = dayIdx
+    update((p) => {
+      const content = (d: Day) => ({ title: d.title, warmup: d.warmup, cardio: d.cardio, exercises: d.exercises })
+      return { ...p, days: p.days.map((d, i) => (i === from ? { ...d, ...content(p.days[to]) } : i === to ? { ...d, ...content(p.days[from]) } : d)) }
+    })
+    setSwapping(false)
+    notify(`${DAY_META[from].long} trocada com ${DAY_META[to].long}`)
   }
 
   const toggleLock = () => {
@@ -198,6 +220,16 @@ export default function App() {
             className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-emerald-brand py-3 text-sm font-bold text-emerald-brand-dark active:bg-emerald-brand-soft">
             <Plus size={18} /> Adicionar exercício
           </button>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => setSwapping(true)}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-navy-100 py-2.5 text-xs font-bold text-navy-900 active:bg-navy-50">
+              <ArrowLeftRight size={15} /> Trocar de dia
+            </button>
+            <button type="button" onClick={clearDay} disabled={dayIsEmpty}
+              className="flex items-center justify-center gap-1.5 rounded-xl border border-red-200 py-2.5 text-xs font-bold text-red-600 active:bg-red-50 disabled:opacity-40">
+              <Eraser size={15} /> Limpar dia
+            </button>
+          </div>
         </div>
       )}
 
@@ -221,9 +253,16 @@ export default function App() {
       {timer && <RestTimer key={timer.id} seconds={timer.seconds} onClose={() => setTimer(null)} />}
       {zoom && <ImageModal exercise={resolveExercise(zoom)} onClose={() => setZoom(null)} />}
       {picker && <ExercisePicker onClose={() => setPicker(false)} onPick={(pe) => { patchExercises((l) => [...l, pe]); setPicker(false) }} />}
+      {swapping && <DaySwapPicker days={plan.days} fromIdx={dayIdx} onPick={swapDays} onClose={() => setSwapping(false)} />}
+      {templates && (
+        <TemplatePicker onClose={() => setTemplates(false)} onPick={(t) => {
+          setTemplates(false)
+          askReplace({ title: 'Substituir a ficha atual?', message: `Sua ficha será trocada pelo template "${t.name}". Cargas e cardio ficam vazios.`, confirmLabel: 'Substituir' }, buildPlanFromTemplate(t))
+        }} />
+      )}
       {menu && (
         <MenuSheet onClose={() => setMenu(false)} onShare={doShare} onCopy={doCopy}
-          onSample={() => askReplace({ title: 'Substituir a ficha atual?', message: 'Sua ficha será trocada pela ficha de exemplo.', confirmLabel: 'Substituir' }, defaultPlan())}
+          onTemplates={() => { setMenu(false); setTemplates(true) }}
           onClear={() => askReplace({ title: 'Apagar toda a ficha?', message: 'Todos os dias, exercícios e cargas serão apagados. Esta ação não pode ser desfeita.', confirmLabel: 'Apagar tudo', danger: true }, emptyPlan())} />
       )}
       {celebrate !== null && (
