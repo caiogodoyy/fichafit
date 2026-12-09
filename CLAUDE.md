@@ -112,7 +112,10 @@ compartilhamento nativo; sem suporte a arquivos, vai só o texto por `wa.me`.
 
 **Popups:** todos no padrão do app (`Modal`). **Nunca** usar `confirm`/`alert`/`prompt` do navegador.
 
-**Menu:** compartilhar no WhatsApp, copiar link, carregar template, apagar tudo. Importar por link só **substitui**.
+**Informativo:** item "Como usar" do menu abre `InfoModal`: instalar no **iPhone** (só iPhone), por que, e
+compartilhar a ficha. Curto e guiado por ícones.
+
+**Menu:** compartilhar no WhatsApp, copiar link, carregar template, como usar, apagar tudo. Importar por link só **substitui**.
 
 **Marca:** navy `#0f172a`, esmeralda `#10b981` (`#059669` para texto, hover e fundo com texto branco). Fontes:
 Plus Jakarta Sans 800 no nome do app (`font-brand`), Inter no resto; empacotadas via `@fontsource-variable`

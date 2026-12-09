@@ -7,6 +7,7 @@ import RestTimer from './components/RestTimer'
 import ImageModal from './components/ImageModal'
 import ImportModal from './components/ImportModal'
 import MenuSheet from './components/MenuSheet'
+import InfoModal from './components/InfoModal'
 import { cardioLabel } from './lib/plan'
 import { estimateMinutes } from './lib/duration'
 import CelebrationModal from './components/CelebrationModal'
@@ -30,6 +31,7 @@ export default function App() {
   const [timer, setTimer] = useState<{ id: number; seconds: number } | null>(null)
   const [zoom, setZoom] = useState<PlanExercise | null>(null)
   const [menu, setMenu] = useState(false)
+  const [info, setInfo] = useState(false)
   const [picker, setPicker] = useState(false)
   const [templates, setTemplates] = useState(false)
   const [swapping, setSwapping] = useState(false)
@@ -263,8 +265,9 @@ export default function App() {
           askReplace({ title: 'Substituir a ficha atual?', message: `Sua ficha será trocada pelo template "${t.name}". Cargas e cardio ficam vazios.`, confirmLabel: 'Substituir' }, buildPlanFromTemplate(t))
         }} />
       )}
+      {info && <InfoModal onClose={() => setInfo(false)} />}
       {menu && (
-        <MenuSheet onClose={() => setMenu(false)} onShare={doShare} onCopy={doCopy}
+        <MenuSheet onInfo={() => { setMenu(false); setInfo(true) }} onClose={() => setMenu(false)} onShare={doShare} onCopy={doCopy}
           onTemplates={() => { setMenu(false); setTemplates(true) }}
           onClear={() => askReplace({ title: 'Apagar toda a ficha?', message: 'Todos os dias, exercícios e cargas serão apagados. Esta ação não pode ser desfeita.', confirmLabel: 'Apagar tudo', danger: true }, emptyPlan())} />
       )}
