@@ -97,6 +97,7 @@ O link não leva os checks de "feito" nem o perfil.
 
 **Cardio** (substituiu "Observações")
 - Dropdown de tipo + min e/ou km. Zero conta como vazio. Com tipo escolhido, exige min **ou** km para salvar.
+- O aviso central de dia sem exercícios ("Dia de descanso" / "Somente cardio") só aparece travado; na edição não.
 - Travado, o box só aparece se houver cardio. Dia só com cardio se chama **Somente cardio** (não "descanso ativo").
 
 **Cores das abas:** o contorno indica o tipo (treino = navy; somente cardio = esmeralda suave; descanso = cinza

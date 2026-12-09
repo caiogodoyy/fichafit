@@ -208,11 +208,11 @@ export default function App() {
       {day.exercises.length > 0 ? (
         <ExerciseTable exercises={day.exercises} locked={locked} onChange={onChange} onLoadChange={onLoadChange}
           onMove={onMove} onRemove={onRemove} onZoom={setZoom} onTimer={(s) => setTimer({ id: Date.now(), seconds: s })} />
-      ) : (
+      ) : locked && (
         <div className="flex flex-col items-center gap-2 px-6 py-12 text-center text-navy-800/60">
           {hasCardio(day.cardio) ? <HeartPulse size={36} /> : <Moon size={36} />}
           <p className="text-sm font-semibold">{hasCardio(day.cardio) ? 'Somente cardio' : 'Dia de descanso'}</p>
-          <p className="text-xs">{locked ? 'Destrave o cadeado para adicionar exercícios.' : 'Adicione exercícios abaixo.'}</p>
+          <p className="text-xs">Destrave o cadeado para adicionar exercícios.</p>
         </div>
       )}
 
