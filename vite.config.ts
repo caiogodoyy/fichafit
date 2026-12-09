@@ -15,7 +15,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.png', 'favicon-32.png', 'apple-touch-icon.png', 'logo-mark.png', 'exercises/*.png', 'exercises/*.webp'],
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,webp,svg,ico}'],
+        globPatterns: ['**/*.{js,css,html,png,webp,svg,ico}', '**/*-latin*.woff2'],
         navigateFallback: 'index.html',
         // Imagens de exercícios: cache em tempo de execução (offline após 1º uso)
         runtimeCaching: [
@@ -30,7 +30,7 @@ export default defineConfig({
         name: 'FichaFit — Ficha de Treino Semanal',
         short_name: 'FichaFit',
         description: 'Ficha de treino semanal offline, sem cadastro.',
-        theme_color: '#0f2147',
+        theme_color: '#0f172a',
         background_color: '#ffffff',
         display: 'standalone',
         orientation: 'portrait',

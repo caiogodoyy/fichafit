@@ -1,11 +1,12 @@
-import { Check, ChevronDown, ChevronUp, Trash2, Timer } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, Trash2 } from 'lucide-react'
 import type { PlanExercise } from '../lib/types'
 import { resolveExercise } from '../lib/plan'
 import ExerciseThumb from './ExerciseThumb'
 import { NumberInput } from './Field'
 import { REPS_OPTIONS, REST_OPTIONS, SERIES_OPTIONS } from '../data/options'
 
-export const GRID = 'grid grid-cols-[52px_minmax(0,1fr)_28px_44px_44px_58px] gap-x-1.5 items-center'
+const GRID_LOCKED = 'grid grid-cols-[40px_minmax(0,1fr)_20px_36px_36px_48px] gap-x-1 items-center'
+const GRID_EDIT = 'grid grid-cols-[40px_minmax(0,1fr)_28px_44px_44px_58px] gap-x-1.5 items-center'
 
 interface Props {
   exercises: PlanExercise[]
@@ -34,9 +35,10 @@ function Pick<T extends string | number>({ value, options, onPick, label, suffix
 const fmtKg = (n: number) => `${Number.isInteger(n) ? n : n.toString().replace('.', ',')}`
 
 export default function ExerciseTable({ exercises, locked, onChange, onLoadChange, onMove, onRemove, onZoom, onTimer }: Props) {
+  const GRID = locked ? GRID_LOCKED : GRID_EDIT
   return (
-    <div className="bg-white">
-      <div className={`${GRID} bg-navy-900 px-2 py-1.5 text-[9px] font-bold uppercase tracking-wide text-white`}>
+    <div className="mx-3 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className={`${GRID} border-b border-slate-200 bg-slate-50 px-2 py-2.5 text-[9px] font-extrabold uppercase tracking-wide text-slate-500`}>
         <span className="text-center">Img</span>
         <span>Exercício</span>
         <span className="text-center">Sér.</span>
@@ -48,9 +50,9 @@ export default function ExerciseTable({ exercises, locked, onChange, onLoadChang
         {exercises.map((pe, i) => {
           const ex = resolveExercise(pe)
           return (
-            <li key={pe.uid} className={`border-b border-navy-100 transition-colors ${pe.done ? 'bg-emerald-brand-soft' : ''}`}>
-              <div className={`${GRID} px-2 py-2`}>
-                <ExerciseThumb key={ex.imagePath} path={ex.imagePath} alt={ex.name} onClick={() => onZoom(pe)} />
+            <li key={pe.uid} className={`border-b border-slate-100 transition-colors last:border-b-0 ${pe.done ? 'bg-emerald-brand-soft/50' : ''}`}>
+              <div className={`${GRID} px-2 py-2.5`}>
+                <ExerciseThumb size={40} key={ex.imagePath} path={ex.imagePath} alt={ex.name} onClick={() => onZoom(pe)} />
 
                 {/* EXERCÍCIO + check de conclusão */}
                 <div className="min-w-0 flex items-start gap-1.5">
@@ -60,19 +62,19 @@ export default function ExerciseTable({ exercises, locked, onChange, onLoadChang
                     disabled={!locked}
                     aria-pressed={pe.done}
                     aria-label={pe.done ? `Desmarcar ${ex.name}` : `Marcar ${ex.name} como feito`}
-                    className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition ${locked ? 'active:scale-90' : 'opacity-40'} ${
-                      pe.done ? 'border-emerald-brand bg-emerald-brand text-white' : 'border-navy-100 bg-white text-transparent'
+                    className={`mt-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-[5px] border transition ${locked ? 'active:scale-90' : 'opacity-40'} ${
+                      pe.done ? 'border-emerald-brand bg-emerald-brand text-white' : 'border-slate-300 bg-white text-transparent'
                     }`}
                   >
-                    <Check size={14} strokeWidth={3} />
+                    <Check size={12} strokeWidth={3} />
                   </button>
                   <div className="min-w-0">
-                    <p className={`text-[12.5px] font-bold leading-tight break-words ${pe.done ? 'line-through decoration-emerald-brand/60 text-navy-900/60' : ''}`}>
+                    <p className={`text-xs font-bold leading-tight break-words ${pe.done ? 'text-slate-400 line-through' : ''}`}>
                       {ex.name}
                     </p>
-                    <p className="mt-0.5 text-[10px] leading-tight text-navy-800/70">
-                      <span className="font-semibold text-emerald-brand-dark">{ex.muscleGroup}</span>
-                      {ex.tip && <> · {ex.tip}</>}
+                    <p className="mt-1 truncate text-[10px] leading-tight text-slate-500">
+                      {ex.muscleGroup}
+                      {ex.tip && <> • {ex.tip}</>}
                     </p>
                   </div>
                 </div>
@@ -87,7 +89,7 @@ export default function ExerciseTable({ exercises, locked, onChange, onLoadChang
 
                 {/* REPS */}
                 {locked ? (
-                  <span className="text-center text-xs font-semibold whitespace-nowrap">{pe.reps}</span>
+                  <span className="text-center text-xs font-semibold whitespace-nowrap">{pe.reps.replace(' - ', '-')}</span>
                 ) : (
                   <Pick label="Repetições" value={pe.reps} options={REPS_OPTIONS} className="text-[11px]"
                     onPick={(v) => onChange(pe.uid, { reps: v })} />
@@ -100,10 +102,9 @@ export default function ExerciseTable({ exercises, locked, onChange, onLoadChang
                     onClick={() => onTimer(pe.rest)}
                     disabled={pe.rest <= 0}
                     aria-label={`Iniciar descanso de ${pe.rest} segundos`}
-                    className="flex flex-col items-center justify-center rounded-md bg-emerald-brand-soft py-1 text-emerald-brand-dark active:scale-95 disabled:opacity-40"
+                    className="rounded-lg bg-slate-100 py-1 text-[11px] font-bold text-slate-600 active:scale-95 active:bg-emerald-brand-soft disabled:opacity-40"
                   >
-                    <Timer size={11} aria-hidden />
-                    <span className="text-xs font-bold leading-none">{pe.rest}s</span>
+                    {pe.rest}s
                   </button>
                 ) : (
                   <Pick label="Descanso em segundos" value={pe.rest} options={REST_OPTIONS} suffix="s" className="text-[11px]"
@@ -112,9 +113,9 @@ export default function ExerciseTable({ exercises, locked, onChange, onLoadChang
 
                 {/* CARGA */}
                 {locked ? (
-                  <div className="text-center leading-tight">
+                  <div className="rounded-lg border border-dashed border-slate-300 py-1 text-center leading-tight">
                     <p className="text-sm font-extrabold">{pe.load != null ? <>{fmtKg(pe.load)}<span className="text-[10px] font-semibold"> kg</span></> : '—'}</p>
-                    {pe.prevLoad != null && <p className="text-[9px] text-navy-800/60">Ant: {fmtKg(pe.prevLoad)}kg</p>}
+                    {pe.prevLoad != null && <p className="text-[9px] text-slate-400">Ant:{fmtKg(pe.prevLoad)}</p>}
                   </div>
                 ) : (
                   <div className="text-center leading-tight">

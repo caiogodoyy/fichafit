@@ -9,7 +9,7 @@ interface Props {
   onClose: () => void
 }
 
-const COLORS = ['#0aa890', '#0f2147', '#fbbf24', '#38bdf8', '#34d399', '#f472b6']
+const COLORS = ['#10b981', '#0f172a', '#fbbf24', '#38bdf8', '#34d399', '#f472b6']
 
 export default function CelebrationModal({ dayName, count, cardio, onClose }: Props) {
   const [pieces] = useState(() =>
@@ -41,7 +41,7 @@ export default function CelebrationModal({ dayName, count, cardio, onClose }: Pr
             Você concluiu o treino de {dayName.toLowerCase()}: {count} {count === 1 ? 'exercício' : 'exercícios'} feitos.
           </p>
           {cardio && (
-            <p className="mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-sky-50 px-3 py-2 text-xs font-bold text-sky-700">
+            <p className="mt-3 flex items-center justify-center gap-1.5 rounded-lg bg-emerald-brand-soft px-3 py-2 text-xs font-bold text-emerald-brand-dark">
               <HeartPulse size={14} /> Falta só o cardio: {cardio}
             </p>
           )}
