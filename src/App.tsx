@@ -41,13 +41,13 @@ export default function App() {
   })
   const [celebrate, setCelebrate] = useState<number | null>(null) // índice do dia concluído
   const [confirm, setConfirm] = useState<ConfirmState | null>(null)
-  const [toast, setToast] = useState('')
+  const [toast, setToast] = useState({ msg: '', visible: false }) // o texto fica durante o fade out
   const toastTimer = useRef<number>(0)
 
-  const notify = useCallback((msg: string) => {
-    setToast(msg)
+  const notify = useCallback((msg: string, ms = 2800) => {
+    setToast({ msg, visible: true })
     window.clearTimeout(toastTimer.current)
-    toastTimer.current = window.setTimeout(() => setToast(''), 2800)
+    toastTimer.current = window.setTimeout(() => setToast({ msg, visible: false }), ms)
   }, [])
 
   // Persistência em tempo real + armazenamento persistente
@@ -119,7 +119,7 @@ export default function App() {
       return
     }
     savePlan(plan)
-    notify('Alterações salvas 🔒')
+    notify('Alterações salvas', 1200)
     setLocked(true)
   }
 
@@ -288,7 +288,7 @@ export default function App() {
         <ImportModal plan={pending} onCancel={closePending}
           onReplace={() => { setPlan({ ...pending, updatedAt: Date.now() }); closePending(); notify('Ficha importada') }} />
       )}
-      {toast && <div role="status" className="fixed left-1/2 top-20 z-[70] -translate-x-1/2 rounded-full bg-navy-900 px-4 py-2 text-xs font-bold text-white shadow-lg">{toast}</div>}
+      <div role="status" className={`pointer-events-none fixed left-1/2 top-1/2 z-[70] -translate-x-1/2 -translate-y-1/2 w-max max-w-[90vw] rounded-full text-center bg-navy-900 px-4 py-2 text-xs font-bold text-white shadow-lg transition-opacity ${toast.visible ? 'opacity-100 duration-150' : 'opacity-0 duration-500'}`}>{toast.msg}</div>
     </div>
   )
 }
