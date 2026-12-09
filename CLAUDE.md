@@ -99,14 +99,16 @@ O link não leva os checks de "feito" nem o perfil.
 - Dropdown de tipo + min e/ou km. Zero conta como vazio. Com tipo escolhido, exige min **ou** km para salvar.
 - Travado, o box só aparece se houver cardio. Dia só com cardio se chama **Somente cardio** (não "descanso ativo").
 
-**Cores das abas:** a cor indica o tipo (treino = navy; somente cardio = esmeralda; descanso = cinza
-tracejado). Não selecionada = tom claro; selecionada = sólida.
+**Cores das abas:** o contorno indica o tipo (treino = navy; somente cardio = esmeralda suave; descanso = cinza
+tracejado) sobre fundo branco; a aba selecionada é preenchida com a cor do contorno. Treino tem mais destaque que cardio.
 
 **Visual:** cartões arredondados sobre fundo cinza claro (faixa do dia, tabela, cardio). O botão travado diz
 **Modo Treino** (ícone de cadeado, sem emoji); o aquecimento aparece sem emoji. Na tabela a dica é cortada em uma
 linha (completa no popup da imagem).
 
-**Conclusão:** ao marcar o último exercício, popup animado de parabéns; ao fechar, reseta os checks do dia.
+**Conclusão:** ao marcar o último exercício, popup animado de parabéns; ao fechar, reseta os checks do dia. No canto, botão discreto envia no WhatsApp
+uma imagem "Treino feito!" (`doneImage.ts`, gerada em canvas) e um texto curto, sem detalhes do treino, pelo
+compartilhamento nativo; sem suporte a arquivos, vai só o texto por `wa.me`.
 
 **Popups:** todos no padrão do app (`Modal`). **Nunca** usar `confirm`/`alert`/`prompt` do navegador.
 
