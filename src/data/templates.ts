@@ -107,33 +107,33 @@ const legsB = d('Pernas (Legs) B', [
 
 export const TEMPLATES: Template[] = [
   {
-    id: 'full-body-2x', name: 'Full Body 2x (iniciante)', frequency: '2x por semana',
-    description: 'Corpo inteiro em dois dias, ideal para começar',
+    id: 'full-body-2x', name: 'Full Body', frequency: '2x por semana',
+    description: 'Full body em dois dias',
     days: [fullA, null, null, fullB, null, null, null],
   },
   {
-    id: 'full-body-3x', name: 'Full Body 3x', frequency: '3x por semana',
-    description: 'Corpo inteiro, alternando exercícios (A, B, C)',
+    id: 'full-body-3x', name: 'Full Body', frequency: '3x por semana',
+    description: 'Full body, alternando exercícios (A, B, C)',
     days: [full3A, null, full3B, null, full3C, null, null],
   },
   {
-    id: 'upper-lower-2x', name: 'Upper/Lower 2x', frequency: '4x por semana',
+    id: 'upper-lower-2x', name: 'Superior/Inferior', frequency: '4x por semana',
     description: 'Superior e inferior, cada um duas vezes',
     days: [upperA, lowerA, null, upperB, lowerB, null, null],
   },
   {
     id: 'abc', name: 'ABC', frequency: '3x por semana',
-    description: 'Peito e tríceps · costas e bíceps · pernas e ombros',
+    description: 'Push · Pull · Inferior',
     days: [peitoTriceps, null, costasBiceps, null, pernasOmbros, null, null],
   },
   {
     id: 'abcd', name: 'ABCD', frequency: '4x por semana',
-    description: 'Peito e tríceps · costas e bíceps · pernas · ombros e abdômen',
+    description: 'Push · Pull · Inferior · Ombros',
     days: [peitoTriceps, costasBiceps, null, pernas, ombrosAbdomen, null, null],
   },
   {
     id: 'abcde', name: 'ABCDE', frequency: '5x por semana',
-    description: 'Um grupamento por dia: peito, costas, pernas, ombros, braços',
+    description: 'Push · Pull · Inferior · Ombros · Braços',
     days: [
       d('Peito', [
         ['supino-reto-barra', 4, '8 - 10', 90], ['supino-inclinado-halteres', 4, '8 - 10', 75], ['crucifixo-reto-halteres', 3, '10 - 12', 60],
@@ -156,18 +156,18 @@ export const TEMPLATES: Template[] = [
     ],
   },
   {
-    id: 'ppl-3x', name: 'Push/Pull/Legs 3x', frequency: '3x por semana',
-    description: 'Empurrar · puxar · pernas, uma vez cada',
+    id: 'ppl-3x', name: 'Push/Pull/Inferior', frequency: '3x por semana',
+    description: 'Push · Pull · Inferior, uma vez cada',
     days: [push, null, pull, null, legs, null, null],
   },
   {
-    id: 'ppl-6x', name: 'Push/Pull/Legs 6x', frequency: '6x por semana',
-    description: 'O ciclo Push, Pull, Legs duas vezes na semana',
+    id: 'ppl-6x', name: 'Push/Pull/Inferior', frequency: '6x por semana',
+    description: 'O ciclo Push, Pull, Inferior duas vezes na semana',
     days: [push, pull, legs, pushB, pullB, legsB, null],
   },
   {
-    id: 'pernas-gluteos', name: 'Pernas e Glúteos', frequency: '4x por semana',
-    description: 'Foco em glúteos e pernas, com um dia de superiores',
+    id: 'pernas-gluteos', name: 'Foco em Inferior', frequency: '4x por semana',
+    description: 'Três dias de inferior e um de superior',
     days: [
       d('Glúteos & Posteriores', [
         ['hip-thrust', 4, '10 - 12', 90], ['stiff-barra', 4, '8 - 10', 90], ['mesa-flexora', 3, '10 - 12', 60],
