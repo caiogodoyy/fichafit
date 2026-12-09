@@ -167,17 +167,17 @@ export default function App() {
           const n = plan.days[i].exercises.length
           const activeRest = n === 0 && hasCardio(plan.days[i].cardio)
           const sel = i === dayIdx
-          // Cor = tipo do dia; a aba selecionada fica sólida
+          // Contorno = tipo do dia; a aba selecionada é preenchida com a cor do contorno
           const style = n > 0
-            ? sel ? 'border-navy-900 bg-navy-900 text-white ring-2 ring-navy-900/30' : 'border-slate-300 bg-slate-200 text-navy-900'
+            ? sel ? 'border-navy-900 bg-navy-900 text-white' : 'border-navy-900 bg-white text-navy-900'
             : activeRest
-              ? sel ? 'border-emerald-brand-dark bg-emerald-brand-dark text-white ring-2 ring-emerald-brand/30' : 'border-emerald-brand/30 bg-emerald-brand-soft text-emerald-brand-dark'
-              : sel ? 'border-slate-400 bg-slate-400 text-white ring-2 ring-slate-300' : 'border-dashed border-slate-300 bg-slate-50 text-slate-400'
+              ? sel ? 'border-emerald-brand bg-emerald-brand text-white' : 'border-emerald-brand/50 bg-white text-emerald-brand-dark'
+              : sel ? 'border-dashed border-slate-400 bg-slate-400 text-white' : 'border-dashed border-slate-300 bg-white text-slate-400'
           return (
             <button key={d.key} type="button" onClick={() => setDayIdx(i)} aria-current={i === dayIdx}
-              className={`relative min-w-0 flex-1 rounded-xl border px-1 py-2 text-[11px] font-extrabold uppercase transition active:scale-95 ${style}`}>
+              className={`relative min-w-0 flex-1 rounded-xl border-2 px-1 py-2 text-[11px] font-extrabold uppercase transition active:scale-95 ${style}`}>
               {d.short}
-              {i === todayIndex() && <span className={`absolute right-1 top-1 h-1.5 w-1.5 rounded-full ${sel ? 'bg-white' : 'bg-emerald-brand'}`} aria-label="hoje" />}
+              {i === todayIndex() && <span className={`absolute right-1 top-1 h-1.5 w-1.5 rounded-full ${sel ? 'bg-white' : n > 0 ? 'bg-navy-900' : 'bg-emerald-brand'}`} aria-label="hoje" />}
               <span className="sr-only">{n > 0 ? ' (treino)' : activeRest ? ' (somente cardio)' : ' (descanso)'}</span>
             </button>
           )
