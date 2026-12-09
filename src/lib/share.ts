@@ -25,6 +25,25 @@ export function buildShareUrl(plan: Plan): string {
   return u.toString()
 }
 
+/** Abre o WhatsApp com o texto pronto; o usuário escolhe o contato. */
+const sendToWhatsApp = (text: string) => {
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
+}
+
+/** Aviso de treino concluído: imagem + texto curto. Sem suporte a arquivos (ex.: desktop), vai só o texto. */
+export async function shareWorkoutDone(image: File | null) {
+  const text = 'Treino do dia feito! 💪'
+  if (image && navigator.canShare?.({ files: [image] })) {
+    try {
+      await navigator.share({ files: [image], text })
+      return
+    } catch (e) {
+      if ((e as DOMException).name === 'AbortError') return
+    }
+  }
+  sendToWhatsApp(text)
+}
+
 /** Abre o compartilhamento nativo ou o WhatsApp direto. */
 export async function shareToWhatsApp(plan: Plan): Promise<'native' | 'whatsapp' | 'cancelled'> {
   const url = buildShareUrl(plan)
@@ -37,7 +56,7 @@ export async function shareToWhatsApp(plan: Plan): Promise<'native' | 'whatsapp'
       if ((e as DOMException).name === 'AbortError') return 'cancelled'
     }
   }
-  window.open(`https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`, '_blank', 'noopener')
+  sendToWhatsApp(`${text}\n${url}`)
   return 'whatsapp'
 }
 
