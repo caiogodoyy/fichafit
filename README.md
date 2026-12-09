@@ -1,0 +1,21 @@
+# FichaFit
+
+Ficha de treino semanal em PWA — mobile-first, offline-first, sem backend e sem login.
+
+- **Locker 🔒/🔓**: abre sempre travado (só leitura; check de exercício e cronômetro de descanso funcionam). Destravado edita tudo.
+- **Tabela** `IMG | EXERCÍCIO | SÉRIES | REPS | DESCANSO | CARGA` com carga anterior (`Ant:`), cronômetro flutuante e check de conclusão.
+- **Persistência**: `localStorage` em tempo real + `navigator.storage.persist()`.
+- **Compartilhar**: link comprimido (`?plan=…`, lz-string) via WhatsApp/`navigator.share`; ao abrir o link, o app oferece importar e substituir a ficha.
+- **Copiar link**: copia o mesmo link para guardar onde preferir.
+- **Imagens**: `public/exercises/<slug>.png` (lista em `public/exercises/README.md`); há fallback quando ausentes.
+
+## Desenvolvimento
+
+```bash
+npm install
+npm run dev
+npm run build      # tsc + vite build
+npm run icons      # regenera logo/ícones a partir de scripts/logo-source.jpeg
+```
+
+Para publicar em subpasta (GitHub Pages): `VITE_BASE=/fichafit/ npm run build`.
