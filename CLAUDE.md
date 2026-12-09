@@ -1,0 +1,127 @@
+# CLAUDE.md — FichaFit
+
+> **Mantenha este arquivo atualizado.** Qualquer sessão que fizer uma mudança grande que afete o que está aqui
+> (funcionalidade nova ou removida, regra de comportamento, formato de dados ou de link, estrutura de pastas,
+> comandos, deploy, convenções) **deve atualizar o CLAUDE.md na mesma tarefa**, antes de dar o trabalho por concluído.
+
+## O que é
+
+PWA de ficha de treino semanal: mobile-first, offline-first, **sem backend e sem autenticação**. Interface em pt-BR.
+Os dados ficam só no `localStorage` do aparelho; o compartilhamento é por link que carrega a ficha inteira.
+
+- Repositório: `git@github.com:caiogodoyy/fichafit.git`, branch `main`.
+- Hospedagem: Cloudflare, endereço `fichafit.<subdomínio>.workers.dev`, ligado ao GitHub (push no `main` dispara deploy).
+  A configuração do build está no painel, não no repositório (não há `wrangler.*`). Build `npm run build`,
+  saída `dist`, `NODE_VERSION=22` (Vite 8 exige Node ≥ 20.19). O usuário trocou o subdomínio da conta;
+  o nome novo não está registrado aqui.
+
+## Stack e comandos
+
+React 19, TypeScript 7, Vite 8, Tailwind CSS 4 (tema em `src/index.css`), `vite-plugin-pwa`, `lucide-react`,
+`lz-string` (só para ler links antigos), `sharp` (só nos scripts de imagem).
+
+```bash
+npm run dev            # http://localhost:5173  (-- --host para testar no celular)
+npm run build          # tsc -b + vite build; precisa passar sem erros
+npm run preview        # único jeito de testar service worker / offline
+npm run icons          # logo, favicon e ícones PWA a partir de scripts/logo-source.jpeg
+node scripts/exercise-art/build.mjs [slug ...]   # regenera public/exercises/*.png
+```
+
+Não há testes automatizados nem linter.
+
+## Git
+
+- Autoria **exclusiva do usuário**. A identidade já está configurada (`caiogodoyy`); **não altere `user.name`/`user.email`**.
+- **Nunca** adicionar `Co-authored-by` nem qualquer menção a Claude/IA em commits.
+- Mensagens em **inglês**, padrão Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`), commits organizados por assunto.
+- Commit e push **somente quando o usuário pedir**. Force push só com confirmação explícita.
+
+## Como o usuário trabalha
+
+- Responder em português.
+- Pede ajustes pequenos e incrementais; prefere **simplicidade** e já mandou remover complexidade
+  (inclusive coisas que ele mesmo pediu). Não acrescente recursos não pedidos.
+- Quando disser "primeiro me diga o plano" (ou equivalente), apresente e **espere** antes de implementar.
+
+## Mapa do código
+
+| Caminho | Conteúdo |
+|---|---|
+| `src/App.tsx` | Estado e orquestração: ficha, travar/salvar, abas dos dias, popups, ações de dia |
+| `src/components/` | UI. `ExerciseTable` (tabela e dropdowns), `Header` (cadeado/Salvar), `CardioBlock`, `RestTimer`, `MenuSheet`, `Modal` (base de todos os popups) e os popups específicos |
+| `src/lib/plan.ts` | `emptyPlan`, `newExercise`, `resolveExercise`, cardio, `sanitizePlan` (todo dado externo passa por ele) |
+| `src/lib/codec.ts` | Formato binário compacto do link (documentado no topo do arquivo) |
+| `src/lib/share.ts` | Montagem/leitura do link, `navigator.share`/WhatsApp, copiar link |
+| `src/lib/storage.ts` | `localStorage` (chave `fichafit:plan:v1`) e `navigator.storage.persist()` |
+| `src/lib/duration.ts` | Estimativa de duração do treino (constantes no topo) |
+| `src/data/` | `exercises.ts` (58), `templates.ts` (9), `options.ts`, `dictionary.ts`, `cardio.ts` |
+| `scripts/exercise-art/` | Gerador das ilustrações: `figure.mjs` (boneco/equipamentos), `poses.mjs` (poses por slug), `build.mjs` |
+
+## Contratos que não podem quebrar (links já enviados)
+
+O link compacto grava **posições em listas**. Nestas listas **só acrescente no final**; nunca reordene, edite ou remova:
+
+- catálogo em `src/data/exercises.ts`
+- `REPS_OPTIONS` e `REST_OPTIONS` em `src/data/options.ts`
+- `COMMON_TITLES` e `COMMON_WARMUPS` em `src/data/dictionary.ts`
+- `CARDIO_TYPES` em `src/data/cardio.ts` e `MUSCLE_GROUPS` em `exercises.ts`
+
+Mudança no layout binário exige nova `VERSION` no `codec.ts` mantendo a leitura da anterior.
+Link atual: `?p=` (compacto). Links antigos `?plan=` (lz-string) continuam sendo lidos.
+O link não leva os checks de "feito" nem o perfil.
+
+## Regras de comportamento (decididas pelo usuário)
+
+**Cadeado / edição**
+- Abre sempre travado. Primeiro acesso começa com **ficha vazia**.
+- Destravado, o botão do cabeçalho é sempre **Salvar**; não há estado "Editando", faixa de aviso nem detecção de alteração.
+- **Nada é gravado durante a edição**: recarregar sem salvar descarta. Travado, as mudanças gravam na hora.
+- Check de exercício: só travado (desativado na edição). Cronômetro de descanso: só travado.
+- Ao salvar, o blur do campo ativo é forçado antes (no iOS tocar em botão não tira o foco).
+
+**Dia**
+- Edição permite: título (grupamento), aquecimento (placeholder "Ex.: Mobilidade de ombro"), cardio,
+  adicionar/remover/reordenar exercícios, **trocar o dia inteiro com outro** (mesmo vazio) e **limpar o dia**.
+- Séries, reps e descanso são **dropdowns**: séries 1–8; reps `6 - 8`, `8 - 10`, `10 - 12`, `12 - 15`, `Falha`,
+  `30s`, `45s`, `60s`; descanso 30–120 s. Valor importado fora da lista aparece como opção extra.
+- Carga: confirmada no blur (para `Ant:` registrar o valor certo, e não um dígito parcial).
+- Duração é **estimada automaticamente** (não editável): série 55 s, unilateral 85 s, 120 s de troca por exercício,
+  mais os descansos. A segunda de um treino comum (6 exercícios, 19 séries) deve dar pelo menos 50 min.
+
+**Cardio** (substituiu "Observações")
+- Dropdown de tipo + min e/ou km. Zero conta como vazio. Com tipo escolhido, exige min **ou** km para salvar.
+
+**Cores das abas:** treino = navy (verde quando selecionada); descanso ativo (só cardio) = azul-claro (sky);
+descanso = cinza tracejado.
+
+**Conclusão:** ao marcar o último exercício, popup animado de parabéns; ao fechar, reseta os checks do dia.
+
+**Popups:** todos no padrão do app (`Modal`). **Nunca** usar `confirm`/`alert`/`prompt` do navegador.
+
+**Menu:** compartilhar no WhatsApp, copiar link, carregar template, apagar tudo. Importar por link só **substitui**.
+
+**Marca:** navy `#0f2147`, verde `#0aa890`. Título da aba do navegador: só `FichaFit`.
+
+## Removido de propósito (não reintroduzir sem pedido)
+
+Card de aluno/objetivo/semana/frequência; campos "Foco" e duração manual; observações em texto livre;
+exportar/restaurar backup `.json`; mesclar fichas; ficha de exemplo (virou templates);
+botões de WhatsApp/copiar na tela principal.
+
+`Plan.profile` ainda existe no modelo, sem uso na interface.
+
+## Pendências e limitações conhecidas
+
+- Quase tudo foi validado só por `npm run build`; os fluxos não foram testados em navegador nem em celular.
+- Imagens dos exercícios são ilustrações geradas por código; as mais fracas: supino fechado, crucifixo reto e
+  inverso, remada unilateral, flexão, agachamento hack, glúteo 4 apoios, abdominal oblíquo, leg press.
+- O WhatsApp não permite esconder parte do link. Um link curto real exigiria servidor (ex.: função + KV na
+  Cloudflare); foi discutido e **não** implementado.
+
+## Armadilhas
+
+- `pkill -f "vite preview"` mata o próprio shell do comando; encerre pelo PID.
+- Para rodar um script TS que importa de `src/`, use `vite build --ssr script.ts --outDir <pasta dentro do projeto>`
+  e execute com `node` (fora do projeto as dependências não são encontradas). Apague os temporários depois.
+- Publicar em subpasta (GitHub Pages) exige `VITE_BASE=/fichafit/`.
