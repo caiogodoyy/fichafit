@@ -20,6 +20,8 @@ export const MUSCLE_GROUPS: MuscleGroup[] = [
 ]
 
 // [slug, nome, grupo, dica]
+// ATENÇÃO: a posição na lista é usada no formato compacto dos links de compartilhamento.
+// Só acrescente exercícios NO FINAL; nunca reordene nem remova (isso quebraria links já enviados).
 const RAW: [string, string, MuscleGroup, string][] = [
   // Peito
   ['supino-reto-barra', 'Supino Reto com Barra', 'Peito', 'Escápulas retraídas, barra toca o peito baixo'],

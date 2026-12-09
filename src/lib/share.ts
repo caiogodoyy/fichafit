@@ -1,18 +1,14 @@
 import LZString from 'lz-string'
 import { sanitizePlan } from './plan'
+import { decodeCompact, encodeCompact } from './codec'
 import type { Plan } from './types'
 
-/** Estado compartilhável: sem marcações de "feito". */
-const strip = (p: Plan): Plan => ({
-  ...p,
-  days: p.days.map((d) => ({ ...d, exercises: d.exercises.map((e) => ({ ...e, done: false })) })),
-})
+/** Link atual: formato compacto (?p=). */
+export const encodePlan = (plan: Plan): string => encodeCompact(plan)
 
-export function encodePlan(plan: Plan): string {
-  return LZString.compressToEncodedURIComponent(JSON.stringify(strip(plan)))
-}
-
-export function decodePlan(encoded: string): Plan | null {
+/** Aceita o formato compacto e o antigo (lz-string, ?plan=). */
+export function decodePlan(encoded: string, legacy = false): Plan | null {
+  if (!legacy) return decodeCompact(encoded)
   try {
     const json = LZString.decompressFromEncodedURIComponent(encoded)
     return json ? sanitizePlan(JSON.parse(json)) : null
@@ -25,7 +21,7 @@ export function buildShareUrl(plan: Plan): string {
   const u = new URL(window.location.href)
   u.search = ''
   u.hash = ''
-  u.searchParams.set('plan', encodePlan(plan))
+  u.searchParams.set('p', encodePlan(plan))
   return u.toString()
 }
 
@@ -46,12 +42,16 @@ export async function shareToWhatsApp(plan: Plan): Promise<'native' | 'whatsapp'
 }
 
 export function readPlanFromLocation(): Plan | null {
-  const q = new URLSearchParams(window.location.search).get('plan')
-  return q ? decodePlan(q) : null
+  const params = new URLSearchParams(window.location.search)
+  const p = params.get('p')
+  if (p) return decodePlan(p)
+  const legacy = params.get('plan')
+  return legacy ? decodePlan(legacy, true) : null
 }
 
 export function clearPlanFromLocation() {
   const u = new URL(window.location.href)
+  u.searchParams.delete('p')
   u.searchParams.delete('plan')
   window.history.replaceState({}, '', u.pathname + u.search + u.hash)
 }
