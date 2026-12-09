@@ -93,6 +93,24 @@ export function sanitizePlan(raw: unknown): Plan | null {
   }
 }
 
+/** Título do dia, gerado pelos grupos musculares dos exercícios. A ordem das regras importa. */
+export function dayTitle(exercises: PlanExercise[]): string {
+  if (!exercises.length) return ''
+  const groups = new Set(exercises.map((e) => resolveExercise(e).muscleGroup))
+  const has = (...list: MuscleGroup[]) => list.some((g) => groups.has(g))
+  const legs = has('Quadríceps', 'Posteriores', 'Glúteos')
+  const torso = has('Peito', 'Costas')
+  const push = has('Peito', 'Tríceps')
+  const pull = has('Costas', 'Bíceps')
+  if (legs) return torso ? 'FULL BODY' : 'INFERIOR'
+  if (!torso && has('Bíceps') && has('Tríceps')) return 'BRAÇOS'
+  if (push && pull) return 'SUPERIOR'
+  if (pull) return 'PULL'
+  if (push) return 'PUSH'
+  if (has('Ombros')) return 'OMBROS'
+  return 'CORE' // só abdômen e/ou panturrilha
+}
+
 export const resetDay = (d: Day): Day => ({ ...d, exercises: d.exercises.map((e) => ({ ...e, done: false })) })
 
 export const todayIndex = () => (new Date().getDay() + 6) % 7 // seg=0 … dom=6

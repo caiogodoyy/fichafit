@@ -1,7 +1,7 @@
 import { ChevronRight } from 'lucide-react'
 import Modal from './Modal'
 import { DAY_META, type Day } from '../lib/types'
-import { hasCardio } from '../lib/plan'
+import { dayTitle, hasCardio } from '../lib/plan'
 
 interface Props {
   days: Day[]
@@ -12,8 +12,8 @@ interface Props {
 
 const summary = (d: Day) =>
   d.exercises.length > 0
-    ? `${d.exercises.length} ${d.exercises.length === 1 ? 'exercício' : 'exercícios'}${d.title ? ` · ${d.title}` : ''}`
-    : hasCardio(d.cardio) ? 'Descanso ativo' : 'Descanso'
+    ? `${d.exercises.length} ${d.exercises.length === 1 ? 'exercício' : 'exercícios'} · ${dayTitle(d.exercises)}`
+    : hasCardio(d.cardio) ? 'Somente cardio' : 'Descanso'
 
 export default function DaySwapPicker({ days, fromIdx, onPick, onClose }: Props) {
   return (
@@ -32,7 +32,7 @@ export default function DaySwapPicker({ days, fromIdx, onPick, onClose }: Props)
           </li>
         ))}
       </ul>
-      <p className="px-4 py-3 text-[10px] text-navy-800/50">Todo o conteúdo dos dois dias (exercícios, grupamento, aquecimento e cardio) troca de lugar. Se o outro dia estiver vazio, o treino é movido para ele.</p>
+      <p className="px-4 py-3 text-[10px] text-navy-800/50">Todo o conteúdo dos dois dias (exercícios, aquecimento e cardio) troca de lugar. Se o outro dia estiver vazio, o treino é movido para ele.</p>
     </Modal>
   )
 }

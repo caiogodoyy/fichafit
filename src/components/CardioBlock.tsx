@@ -1,4 +1,4 @@
-import { ChevronDown, HeartPulse } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { CARDIO_TYPES } from '../data/cardio'
 import { NumberInput } from './Field'
 import type { Cardio } from '../lib/types'
@@ -14,21 +14,18 @@ const fmtNum = (n: number) => n.toString().replace('.', ',')
 
 export default function CardioBlock({ cardio, locked, showError, onChange }: Props) {
   const filled = cardio.type !== ''
+  if (locked && !filled) return null
   return (
-    <section className="mx-3 mb-3 rounded-xl border border-navy-100 bg-navy-50 p-3">
-      <h3 className="flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider text-navy-800/70">
-        <HeartPulse size={13} aria-hidden /> Cardio
+    <section className="mx-3 mb-3 mt-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+      <h3 className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-navy-900">
+        <span aria-hidden className="h-2 w-2 rounded-full bg-emerald-brand" /> Cardio
       </h3>
       {locked ? (
-        filled ? (
           <p className="mt-1 text-sm font-bold">
             {cardio.type}
             {cardio.minutes != null && <span className="font-semibold text-navy-800/80"> · {fmtNum(cardio.minutes)} min</span>}
             {cardio.km != null && <span className="font-semibold text-navy-800/80"> · {fmtNum(cardio.km)} km</span>}
           </p>
-        ) : (
-          <p className="mt-1 text-sm opacity-40">Sem cardio.</p>
-        )
       ) : (
         <div className="mt-2 space-y-2">
           <div className="relative">

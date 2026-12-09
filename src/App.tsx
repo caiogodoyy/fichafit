@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Plus, RotateCcw, Moon, ArrowLeftRight, Eraser } from 'lucide-react'
+import { Plus, RotateCcw, Moon, HeartPulse, ArrowLeftRight, Eraser, Timer } from 'lucide-react'
 import Header from './components/Header'
 import { TextField } from './components/Field'
 import ExerciseTable from './components/ExerciseTable'
@@ -17,7 +17,7 @@ import TemplatePicker from './components/TemplatePicker'
 import { buildPlanFromTemplate } from './data/templates'
 import ExercisePicker from './components/ExercisePicker'
 import { DAY_META, type Day, type Plan, type PlanExercise } from './lib/types'
-import { emptyCardio, emptyPlan, hasCardio, resetDay, resolveExercise, todayIndex } from './lib/plan'
+import { dayTitle, emptyCardio, emptyPlan, hasCardio, resetDay, resolveExercise, todayIndex } from './lib/plan'
 import { loadPlan, requestPersistence, savePlan } from './lib/storage'
 import { clearPlanFromLocation, copyShareLink, readPlanFromLocation, shareToWhatsApp } from './lib/share'
 
@@ -86,10 +86,10 @@ export default function App() {
     })
   }
 
-  const dayIsEmpty = day.exercises.length === 0 && !day.title && !day.warmup && !hasCardio(day.cardio)
+  const dayIsEmpty = day.exercises.length === 0 && !day.warmup && !hasCardio(day.cardio)
   const clearDay = () =>
     setConfirm({
-      title: `Limpar ${DAY_META[dayIdx].long}?`, message: 'Exercícios, grupamento, aquecimento e cardio deste dia serão apagados. A alteração só é gravada ao tocar em Salvar.',
+      title: `Limpar ${DAY_META[dayIdx].long}?`, message: 'Exercícios, aquecimento e cardio deste dia serão apagados. A alteração só é gravada ao tocar em Salvar.',
       confirmLabel: 'Limpar dia', danger: true,
       onConfirm: () => patchDay({ title: '', warmup: '', cardio: emptyCardio(), exercises: [] }),
     })
@@ -149,54 +149,57 @@ export default function App() {
 
   const closePending = () => { clearPlanFromLocation(); setPending(null) }
   const estimate = useMemo(() => estimateMinutes(day.exercises), [day.exercises])
+  const duration = estimate + (day.cardio.type ? day.cardio.minutes ?? 0 : 0) // treino + cardio
   const doneCount = day.exercises.filter((e) => e.done).length
   const title = useMemo(() => {
+    const groups = dayTitle(day.exercises)
     const long = DAY_META[dayIdx].long.toUpperCase()
-    return day.title.trim() ? `${long} • ${day.title.toUpperCase()}` : long
-  }, [dayIdx, day.title])
+    return groups ? `${long} • ${groups}` : long
+  }, [dayIdx, day.exercises])
 
   return (
-    <div className="mx-auto min-h-screen max-w-md bg-white shadow-sm pb-28">
+    <div className="mx-auto min-h-screen max-w-md bg-slate-50 shadow-sm pb-28">
       <Header locked={locked} onToggleLock={onToggleLock} onMenu={() => setMenu(true)} />
 
       {/* Abas dos dias */}
-      <nav aria-label="Dias da semana" className="sticky top-[60px] z-20 no-scrollbar flex gap-1.5 overflow-x-auto bg-white px-3 py-2 border-b border-navy-100">
+      <nav aria-label="Dias da semana" className="sticky top-[68px] z-20 no-scrollbar flex gap-1.5 overflow-x-auto border-b border-slate-200 bg-white px-3 py-2.5">
         {DAY_META.map((d, i) => {
           const n = plan.days[i].exercises.length
           const activeRest = n === 0 && hasCardio(plan.days[i].cardio)
           const sel = i === dayIdx
+          // Cor = tipo do dia; a aba selecionada fica sólida
           const style = n > 0
-            ? sel ? 'bg-emerald-brand text-white shadow ring-2 ring-emerald-brand/30' : 'bg-navy-900 text-white'
+            ? sel ? 'border-navy-900 bg-navy-900 text-white ring-2 ring-navy-900/30' : 'border-slate-300 bg-slate-200 text-navy-900'
             : activeRest
-              ? sel ? 'bg-sky-500 text-white shadow ring-2 ring-sky-300' : 'border border-sky-300 bg-sky-50 text-sky-700'
-              : sel ? 'bg-slate-400 text-white shadow ring-2 ring-slate-300' : 'border border-dashed border-slate-300 bg-slate-50 text-slate-400'
+              ? sel ? 'border-emerald-brand-dark bg-emerald-brand-dark text-white ring-2 ring-emerald-brand/30' : 'border-emerald-brand/30 bg-emerald-brand-soft text-emerald-brand-dark'
+              : sel ? 'border-slate-400 bg-slate-400 text-white ring-2 ring-slate-300' : 'border-dashed border-slate-300 bg-slate-50 text-slate-400'
           return (
             <button key={d.key} type="button" onClick={() => setDayIdx(i)} aria-current={i === dayIdx}
-              className={`relative min-w-[3.1rem] flex-1 rounded-lg px-2 py-2 text-xs font-bold transition active:scale-95 ${style}`}>
+              className={`relative min-w-0 flex-1 rounded-xl border px-1 py-2 text-[11px] font-extrabold uppercase transition active:scale-95 ${style}`}>
               {d.short}
-              {i === todayIndex() && <span className={`absolute right-1 top-1 h-1.5 w-1.5 rounded-full ${n > 0 ? 'bg-emerald-300' : activeRest ? 'bg-sky-500' : 'bg-slate-400'}`} aria-label="hoje" />}
-              <span className="sr-only">{n > 0 ? ' (treino)' : activeRest ? ' (descanso ativo)' : ' (descanso)'}</span>
+              {i === todayIndex() && <span className={`absolute right-1 top-1 h-1.5 w-1.5 rounded-full ${sel ? 'bg-white' : 'bg-emerald-brand'}`} aria-label="hoje" />}
+              <span className="sr-only">{n > 0 ? ' (treino)' : activeRest ? ' (somente cardio)' : ' (descanso)'}</span>
             </button>
           )
         })}
       </nav>
 
       {/* Faixa do dia */}
-      <section className="bg-navy-900 px-3 py-2.5 text-white">
-        {locked ? (
-          <h2 className="text-[13px] font-extrabold tracking-wide">{title}</h2>
-        ) : (
-          <div>
-            <p className="text-[10px] font-bold tracking-wide opacity-70">{DAY_META[dayIdx].long.toUpperCase()} • GRUPAMENTO</p>
-            <TextField locked={false} value={day.title} onChange={(v) => patchDay({ title: v })} placeholder="Ex.: Peito, Ombros & Tríceps" className="text-sm font-bold text-navy-900" />
-          </div>
-        )}
-        <div className={`mt-1.5 text-[11px] ${locked ? 'flex flex-wrap gap-x-3 gap-y-0.5 text-white/85' : 'grid grid-cols-1 gap-1.5'}`}>
-          {estimate > 0 && <span><b className="text-emerald-300">Duração:</b> ~{estimate} min</span>}
-          {locked ? (
-            day.warmup && <span><b className="text-emerald-300">Aquecimento:</b> {day.warmup}</span>
-          ) : (
-            <label className="flex items-center gap-2"><b className="w-20 shrink-0 text-emerald-300">Aquecimento</b>
+      <section className="relative m-3 overflow-hidden rounded-2xl bg-navy-900 p-4 text-white shadow-md">
+        <div aria-hidden className="pointer-events-none absolute -right-6 -top-8 h-28 w-28 rounded-full bg-emerald-brand/20" />
+        <div className="relative">
+          <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+            {day.exercises.length > 0 ? 'Treino do dia' : hasCardio(day.cardio) ? 'Somente cardio' : 'Descanso'}
+          </p>
+          <h2 className="mt-1.5 text-base font-extrabold leading-snug">{title}</h2>
+          {(duration > 0 || (locked && day.warmup)) && (
+            <p className="mt-2 flex items-start gap-1.5 text-[11px] text-white/80">
+              <Timer size={13} aria-hidden className="mt-px shrink-0" />
+              <span>{[duration > 0 && `~${duration} min`, locked && day.warmup].filter(Boolean).join(' • ')}</span>
+            </p>
+          )}
+          {!locked && (
+            <label className="mt-2 flex items-center gap-2 text-[11px]"><b className="w-20 shrink-0 text-emerald-300">Aquecimento</b>
               <TextField locked={false} value={day.warmup} onChange={(v) => patchDay({ warmup: v })} placeholder="Ex.: Mobilidade de ombro" className="text-xs text-navy-900" maxLength={60} /></label>
           )}
         </div>
@@ -208,8 +211,8 @@ export default function App() {
           onMove={onMove} onRemove={onRemove} onZoom={setZoom} onTimer={(s) => setTimer({ id: Date.now(), seconds: s })} />
       ) : (
         <div className="flex flex-col items-center gap-2 px-6 py-12 text-center text-navy-800/60">
-          <Moon size={36} />
-          <p className="text-sm font-semibold">{hasCardio(day.cardio) ? 'Descanso ativo' : 'Dia de descanso'}</p>
+          {hasCardio(day.cardio) ? <HeartPulse size={36} /> : <Moon size={36} />}
+          <p className="text-sm font-semibold">{hasCardio(day.cardio) ? 'Somente cardio' : 'Dia de descanso'}</p>
           <p className="text-xs">{locked ? 'Destrave o cadeado para adicionar exercícios.' : 'Adicione exercícios abaixo.'}</p>
         </div>
       )}
