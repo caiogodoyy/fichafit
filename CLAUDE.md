@@ -89,7 +89,6 @@ O link não leva os checks de "feito" nem o perfil.
 - Edição permite: aquecimento (placeholder "Ex.: Mobilidade de ombro"), cardio,
   adicionar/remover exercícios, reordenar **arrastando pela alça** (sem setas),
   **substituir** tocando no nome (mantém séries, reps, descanso e carga; zera o `Ant:`), **trocar o dia inteiro com outro** (mesmo vazio) e **limpar o dia**.
-- Não há seleção de texto dentro do box do exercício.
 - Séries, reps e descanso são **dropdowns**: séries 1–8; reps `6 - 8`, `8 - 10`, `10 - 12`, `12 - 15`, `Falha`,
   `30s`, `45s`, `60s`; descanso 30–120 s. Valor importado fora da lista aparece como opção extra.
 - Carga: também **dropdown** (para não abrir o teclado): `—`, 1 em 1 kg até 40 mais múltiplos de 2,5, depois

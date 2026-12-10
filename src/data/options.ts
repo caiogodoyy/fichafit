@@ -9,3 +9,8 @@ export const REPS_OPTIONS = ['6 - 8', '8 - 10', '10 - 12', '12 - 15', 'Falha', '
 
 /** Descanso em segundos */
 export const REST_OPTIONS = [30, 45, 60, 75, 90, 120] as const
+
+// Cargas em kg: de 1 em 1 até 40 mais os múltiplos de 2,5; depois de 2,5 em 2,5 até 300.
+// Não entra no link por posição (a carga vai como número), então a lista pode mudar.
+export const LOAD_OPTIONS: readonly number[] = Array.from({ length: 600 }, (_, i) => (i + 1) / 2)
+  .filter((n) => n % 2.5 === 0 || (n <= 40 && Number.isInteger(n)))

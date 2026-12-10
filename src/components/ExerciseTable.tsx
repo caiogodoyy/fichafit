@@ -2,7 +2,7 @@ import { Check, GripVertical, Trash2 } from 'lucide-react'
 import type { PlanExercise } from '../lib/types'
 import { resolveExercise } from '../lib/plan'
 import ExerciseThumb from './ExerciseThumb'
-import { NumberInput } from './Field'
+import LoadPick from './LoadPick'
 import { useDragReorder } from './useDragReorder'
 import { REPS_OPTIONS, REST_OPTIONS, SERIES_OPTIONS } from '../data/options'
 
@@ -134,11 +134,7 @@ export default function ExerciseTable({ exercises, locked, onChange, onLoadChang
                   </div>
                 ) : (
                   <div className="text-center leading-tight">
-                    <div className="flex items-center justify-center gap-0.5">
-                      <NumberInput ariaLabel="Carga em kg" value={pe.load} step={0.5}
-                        onCommit={(v) => onLoadChange(pe.uid, v)} className="w-9 py-1 text-sm font-extrabold" />
-                      <span className="text-[10px] font-semibold">kg</span>
-                    </div>
+                    <LoadPick value={pe.load} onCommit={(v) => onLoadChange(pe.uid, v)} />
                     {pe.prevLoad != null && <p className="text-[9px] text-navy-800/60">Ant: {fmtKg(pe.prevLoad)}kg</p>}
                   </div>
                 )}

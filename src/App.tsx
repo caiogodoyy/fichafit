@@ -126,13 +126,13 @@ export default function App() {
     setLocked(true)
   }
 
-  // Campos numéricos só confirmam ao perder o foco (no iOS, tocar num botão não tira o foco).
+  // Campos numéricos e a carga só confirmam ao perder o foco (no iOS, tocar num botão não tira o foco).
   // Força o blur e executa depois, já com o estado atualizado.
   const toggleRef = useRef(toggleLock)
   toggleRef.current = toggleLock
   const onToggleLock = () => {
     const a = document.activeElement
-    if (a instanceof HTMLInputElement) {
+    if (a instanceof HTMLInputElement || a instanceof HTMLSelectElement) {
       a.blur()
       window.setTimeout(() => toggleRef.current(), 0)
     } else toggleLock()
