@@ -145,9 +145,9 @@ export default function ExerciseTable({ exercises, locked, onChange, onLoadChang
               </div>
 
               {!locked && (
-                <div className="flex items-center justify-between gap-1 px-2 pb-2">
+                <div className="flex items-center justify-end gap-1 px-2 pb-2">
                   <button type="button" {...handleProps(i)} aria-label={`Arrastar ${ex.name}`}
-                    className="flex w-10 cursor-grab touch-none select-none justify-center rounded-md border border-navy-100 p-1.5 active:cursor-grabbing active:bg-navy-50">
+                    className="cursor-grab touch-none select-none rounded-md border border-navy-100 p-1.5 active:cursor-grabbing active:bg-navy-50">
                     <GripVertical size={16} />
                   </button>
                   <button type="button" onClick={() => onRemove(pe.uid)} aria-label={`Remover ${ex.name}`}
