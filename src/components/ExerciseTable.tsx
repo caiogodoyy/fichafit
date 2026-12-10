@@ -1,8 +1,9 @@
-import { Check, ChevronDown, ChevronUp, Trash2 } from 'lucide-react'
+import { Check, GripVertical, Trash2 } from 'lucide-react'
 import type { PlanExercise } from '../lib/types'
 import { resolveExercise } from '../lib/plan'
 import ExerciseThumb from './ExerciseThumb'
 import { NumberInput } from './Field'
+import { useDragReorder } from './useDragReorder'
 import { REPS_OPTIONS, REST_OPTIONS, SERIES_OPTIONS } from '../data/options'
 
 const GRID_LOCKED = 'grid grid-cols-[40px_minmax(0,1fr)_20px_36px_36px_48px] gap-x-1 items-center'
@@ -13,7 +14,7 @@ interface Props {
   locked: boolean
   onChange: (uid: string, patch: Partial<PlanExercise>) => void
   onLoadChange: (uid: string, load: number | null) => void
-  onMove: (uid: string, dir: -1 | 1) => void
+  onMove: (from: number, to: number) => void
   onRemove: (uid: string) => void
   onZoom: (pe: PlanExercise) => void
   onTimer: (seconds: number) => void
@@ -35,6 +36,7 @@ function Pick<T extends string | number>({ value, options, onPick, label, suffix
 const fmtKg = (n: number) => `${Number.isInteger(n) ? n : n.toString().replace('.', ',')}`
 
 export default function ExerciseTable({ exercises, locked, onChange, onLoadChange, onMove, onRemove, onZoom, onTimer }: Props) {
+  const { drag, listRef, handleProps, itemStyle } = useDragReorder(onMove)
   const GRID = locked ? GRID_LOCKED : GRID_EDIT
   return (
     <div className="mx-3 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -46,11 +48,13 @@ export default function ExerciseTable({ exercises, locked, onChange, onLoadChang
         <span className="text-center">Desc.</span>
         <span className="text-center">Carga</span>
       </div>
-      <ul>
+      <ul ref={listRef}>
         {exercises.map((pe, i) => {
           const ex = resolveExercise(pe)
           return (
-            <li key={pe.uid} className={`border-b border-slate-100 transition-colors last:border-b-0 ${pe.done ? 'bg-emerald-brand-soft/50' : ''}`}>
+            <li key={pe.uid} style={itemStyle(i)} className={`border-b border-slate-100 last:border-b-0 ${pe.done ? 'bg-emerald-brand-soft/50' : 'bg-white'} ${
+              drag?.from === i ? 'relative z-10 shadow-lg' : drag ? 'transition-transform' : 'transition-colors'
+            }`}>
               <div className={`${GRID} px-2 py-2.5`}>
                 <ExerciseThumb size={40} key={ex.imagePath} path={ex.imagePath} alt={ex.name} onClick={() => onZoom(pe)} />
 
@@ -130,11 +134,11 @@ export default function ExerciseTable({ exercises, locked, onChange, onLoadChang
               </div>
 
               {!locked && (
-                <div className="flex items-center justify-end gap-1 px-2 pb-2">
-                  <button type="button" onClick={() => onMove(pe.uid, -1)} disabled={i === 0} aria-label="Mover para cima"
-                    className="rounded-md border border-navy-100 p-1.5 disabled:opacity-30 active:bg-navy-50"><ChevronUp size={16} /></button>
-                  <button type="button" onClick={() => onMove(pe.uid, 1)} disabled={i === exercises.length - 1} aria-label="Mover para baixo"
-                    className="rounded-md border border-navy-100 p-1.5 disabled:opacity-30 active:bg-navy-50"><ChevronDown size={16} /></button>
+                <div className="flex items-center justify-between gap-1 px-2 pb-2">
+                  <button type="button" {...handleProps(i)} aria-label={`Arrastar ${ex.name}`}
+                    className="flex w-10 cursor-grab touch-none select-none justify-center rounded-md border border-navy-100 p-1.5 active:cursor-grabbing active:bg-navy-50">
+                    <GripVertical size={16} />
+                  </button>
                   <button type="button" onClick={() => onRemove(pe.uid)} aria-label={`Remover ${ex.name}`}
                     className="rounded-md border border-red-200 p-1.5 text-red-600 active:bg-red-50"><Trash2 size={16} /></button>
                 </div>

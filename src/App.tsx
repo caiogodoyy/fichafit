@@ -73,13 +73,10 @@ export default function App() {
       if (e.uid !== uid || e.load === load) return e
       return { ...e, load, prevLoad: e.load != null ? e.load : e.prevLoad }
     }))
-  const onMove = (uid: string, dir: -1 | 1) =>
+  const onMove = (from: number, to: number) =>
     patchExercises((l) => {
-      const i = l.findIndex((e) => e.uid === uid)
-      const j = i + dir
-      if (i < 0 || j < 0 || j >= l.length) return l
       const c = [...l]
-      ;[c[i], c[j]] = [c[j], c[i]]
+      c.splice(to, 0, ...c.splice(from, 1))
       return c
     })
   const onRemove = (uid: string) => {

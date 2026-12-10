@@ -87,7 +87,8 @@ O link não leva os checks de "feito" nem o perfil.
   SUPERIOR; puxar = PULL; empurrar = PUSH; só ombros = OMBROS; só abdômen/panturrilha = CORE.
   `Day.title` continua no modelo e no link só por compatibilidade, sem aparecer.
 - Edição permite: aquecimento (placeholder "Ex.: Mobilidade de ombro"), cardio,
-  adicionar/remover/reordenar exercícios, **trocar o dia inteiro com outro** (mesmo vazio) e **limpar o dia**.
+  adicionar/remover exercícios, reordenar **arrastando pela alça** (sem setas),
+  **trocar o dia inteiro com outro** (mesmo vazio) e **limpar o dia**.
 - Séries, reps e descanso são **dropdowns**: séries 1–8; reps `6 - 8`, `8 - 10`, `10 - 12`, `12 - 15`, `Falha`,
   `30s`, `45s`, `60s`; descanso 30–120 s. Valor importado fora da lista aparece como opção extra.
 - Carga: confirmada no blur (para `Ant:` registrar o valor certo, e não um dígito parcial).
