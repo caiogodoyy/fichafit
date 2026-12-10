@@ -9,11 +9,13 @@ import type { PlanExercise } from '../lib/types'
 interface Props {
   onPick: (pe: PlanExercise) => void
   onClose: () => void
+  title?: string
+  submitLabel?: string
 }
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-export default function ExercisePicker({ onPick, onClose }: Props) {
+export default function ExercisePicker({ onPick, onClose, title = 'Adicionar exercício', submitLabel = 'Adicionar' }: Props) {
   const [q, setQ] = useState('')
   const [group, setGroup] = useState<MuscleGroup | 'Todos'>('Todos')
   const [creating, setCreating] = useState(false)
@@ -58,7 +60,7 @@ export default function ExercisePicker({ onPick, onClose }: Props) {
           </label>
           <div className="flex gap-2">
             <button type="button" onClick={() => setCreating(false)} className="flex-1 rounded-xl border border-navy-100 py-2.5 text-sm font-bold">Voltar</button>
-            <button type="submit" className="flex-1 rounded-xl bg-emerald-brand py-2.5 text-sm font-bold text-white">Adicionar</button>
+            <button type="submit" className="flex-1 rounded-xl bg-emerald-brand py-2.5 text-sm font-bold text-white">{submitLabel}</button>
           </div>
         </form>
       </Modal>
@@ -66,7 +68,7 @@ export default function ExercisePicker({ onPick, onClose }: Props) {
   }
 
   return (
-    <Modal title="Adicionar exercício" onClose={onClose}>
+    <Modal title={title} onClose={onClose}>
       <div className="sticky top-0 z-10 space-y-2 bg-white p-3">
         <div className="relative">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-navy-800/50" />

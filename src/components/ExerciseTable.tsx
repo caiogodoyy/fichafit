@@ -15,6 +15,7 @@ interface Props {
   onChange: (uid: string, patch: Partial<PlanExercise>) => void
   onLoadChange: (uid: string, load: number | null) => void
   onMove: (from: number, to: number) => void
+  onReplace: (uid: string) => void
   onRemove: (uid: string) => void
   onZoom: (pe: PlanExercise) => void
   onTimer: (seconds: number) => void
@@ -35,7 +36,7 @@ function Pick<T extends string | number>({ value, options, onPick, label, suffix
 
 const fmtKg = (n: number) => `${Number.isInteger(n) ? n : n.toString().replace('.', ',')}`
 
-export default function ExerciseTable({ exercises, locked, onChange, onLoadChange, onMove, onRemove, onZoom, onTimer }: Props) {
+export default function ExerciseTable({ exercises, locked, onChange, onLoadChange, onMove, onReplace, onRemove, onZoom, onTimer }: Props) {
   const { drag, listRef, handleProps, itemStyle } = useDragReorder(onMove)
   const GRID = locked ? GRID_LOCKED : GRID_EDIT
   return (
@@ -51,6 +52,17 @@ export default function ExerciseTable({ exercises, locked, onChange, onLoadChang
       <ul ref={listRef}>
         {exercises.map((pe, i) => {
           const ex = resolveExercise(pe)
+          const info = (
+            <>
+              <p className={`text-xs font-bold leading-tight break-words ${pe.done ? 'text-slate-400 line-through' : ''}`}>
+                {ex.name}
+              </p>
+              <p className="mt-1 truncate text-[10px] leading-tight text-slate-500">
+                {ex.muscleGroup}
+                {ex.tip && <> • {ex.tip}</>}
+              </p>
+            </>
+          )
           return (
             <li key={pe.uid} style={itemStyle(i)} className={`border-b border-slate-100 last:border-b-0 ${pe.done ? 'bg-emerald-brand-soft/50' : 'bg-white'} ${
               drag?.from === i ? 'relative z-10 shadow-lg' : drag ? 'transition-transform' : 'transition-colors'
@@ -72,15 +84,14 @@ export default function ExerciseTable({ exercises, locked, onChange, onLoadChang
                   >
                     <Check size={12} strokeWidth={3} />
                   </button>
-                  <div className="min-w-0">
-                    <p className={`text-xs font-bold leading-tight break-words ${pe.done ? 'text-slate-400 line-through' : ''}`}>
-                      {ex.name}
-                    </p>
-                    <p className="mt-1 truncate text-[10px] leading-tight text-slate-500">
-                      {ex.muscleGroup}
-                      {ex.tip && <> • {ex.tip}</>}
-                    </p>
-                  </div>
+                  {locked ? (
+                    <div className="min-w-0">{info}</div>
+                  ) : (
+                    <button type="button" onClick={() => onReplace(pe.uid)} aria-label={`Substituir ${ex.name}`}
+                      className="min-w-0 flex-1 rounded-md text-left active:bg-navy-50">
+                      {info}
+                    </button>
+                  )}
                 </div>
 
                 {/* SÉRIES */}

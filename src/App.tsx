@@ -35,6 +35,7 @@ export default function App() {
   const [info, setInfo] = useState(false)
   const [pasting, setPasting] = useState(false)
   const [picker, setPicker] = useState(false)
+  const [replacing, setReplacing] = useState<string | null>(null) // uid do exercício a substituir
   const [templates, setTemplates] = useState(false)
   const [swapping, setSwapping] = useState(false)
   const [pending, setPending] = useState<Pending>(() => {
@@ -79,6 +80,9 @@ export default function App() {
       c.splice(to, 0, ...c.splice(from, 1))
       return c
     })
+  // Troca só o exercício: séries, reps, descanso e carga ficam. "Ant:" era do exercício antigo.
+  const onReplace = (uid: string, { exId, name, group, tip, unilateral }: PlanExercise) =>
+    patchExercises((l) => l.map((e) => (e.uid === uid ? { ...e, exId, name, group, tip, unilateral, prevLoad: null, done: false } : e)))
   const onRemove = (uid: string) => {
     const pe = day.exercises.find((e) => e.uid === uid)
     if (pe) setConfirm({
@@ -204,7 +208,7 @@ export default function App() {
       {/* Tabela */}
       {day.exercises.length > 0 ? (
         <ExerciseTable exercises={day.exercises} locked={locked} onChange={onChange} onLoadChange={onLoadChange}
-          onMove={onMove} onRemove={onRemove} onZoom={setZoom} onTimer={(s) => setTimer({ id: Date.now(), seconds: s })} />
+          onMove={onMove} onReplace={setReplacing} onRemove={onRemove} onZoom={setZoom} onTimer={(s) => setTimer({ id: Date.now(), seconds: s })} />
       ) : locked && (
         <div className="flex flex-col items-center gap-2 px-6 py-12 text-center text-navy-800/60">
           {hasCardio(day.cardio) ? <HeartPulse size={36} /> : <Moon size={36} />}
@@ -252,6 +256,7 @@ export default function App() {
       {timer && <RestTimer key={timer.id} seconds={timer.seconds} onClose={() => setTimer(null)} />}
       {zoom && <ImageModal exercise={resolveExercise(zoom)} onClose={() => setZoom(null)} />}
       {picker && <ExercisePicker onClose={() => setPicker(false)} onPick={(pe) => { patchExercises((l) => [...l, pe]); setPicker(false) }} />}
+      {replacing && <ExercisePicker title="Substituir exercício" submitLabel="Substituir" onClose={() => setReplacing(null)} onPick={(pe) => { onReplace(replacing, pe); setReplacing(null) }} />}
       {swapping && <DaySwapPicker days={plan.days} fromIdx={dayIdx} onPick={swapDays} onClose={() => setSwapping(false)} />}
       {templates && (
         <TemplatePicker onClose={() => setTemplates(false)} onPick={(t) => {
