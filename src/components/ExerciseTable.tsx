@@ -64,7 +64,7 @@ export default function ExerciseTable({ exercises, locked, onChange, onLoadChang
             </>
           )
           return (
-            <li key={pe.uid} style={itemStyle(i)} className={`border-b border-slate-100 last:border-b-0 ${pe.done ? 'bg-emerald-brand-soft/50' : 'bg-white'} ${
+            <li key={pe.uid} style={itemStyle(i)} className={`select-none [-webkit-touch-callout:none] border-b border-slate-100 last:border-b-0 ${pe.done ? 'bg-emerald-brand-soft/50' : 'bg-white'} ${
               drag?.from === i ? 'relative z-10 shadow-lg' : drag ? 'transition-transform' : 'transition-colors'
             }`}>
               <div className={`${GRID} px-2 py-2.5`}>

@@ -89,9 +89,13 @@ O link não leva os checks de "feito" nem o perfil.
 - Edição permite: aquecimento (placeholder "Ex.: Mobilidade de ombro"), cardio,
   adicionar/remover exercícios, reordenar **arrastando pela alça** (sem setas),
   **substituir** tocando no nome (mantém séries, reps, descanso e carga; zera o `Ant:`), **trocar o dia inteiro com outro** (mesmo vazio) e **limpar o dia**.
+- Não há seleção de texto dentro do box do exercício.
 - Séries, reps e descanso são **dropdowns**: séries 1–8; reps `6 - 8`, `8 - 10`, `10 - 12`, `12 - 15`, `Falha`,
   `30s`, `45s`, `60s`; descanso 30–120 s. Valor importado fora da lista aparece como opção extra.
-- Carga: confirmada no blur (para `Ant:` registrar o valor certo, e não um dígito parcial).
+- Carga: também **dropdown** (para não abrir o teclado): `—`, 1 em 1 kg até 40 mais múltiplos de 2,5, depois
+  de 2,5 em 2,5 até 300. Confirmada no blur (a roleta do iOS dispara mudança a cada parada; sem isso `Ant:`
+  registraria um valor intermediário).
+- Não há seleção de texto dentro do box do exercício.
 - Duração é **estimada automaticamente** (não editável): série 55 s, unilateral 85 s, 120 s de troca por exercício,
   mais os descansos. A faixa do dia mostra a soma do treino com os minutos de cardio (cardio só em km não soma).
   A segunda de um treino comum (6 exercícios, 19 séries) deve dar pelo menos 50 min.
