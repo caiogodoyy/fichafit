@@ -2,6 +2,7 @@
  * Formato compacto (binário + base64url) para compartilhar a ficha por link.
  *
  * v1: [versão][máscara de dias não vazios]
+ * v2: igual à v1, e depois do cardio vem byte atividade(0=nenhuma,1..n=ACTIVITY_TYPES), [varint min×2]. A v1 continua sendo lida.
  *   por dia: txt título, txt aquecimento, byte cardio(0=nenhum,1..n=tipo), [varint min×2, varint km×10],
  *            byte qtd, e por exercício:
  *     byte índice no catálogo (255 = personalizado → str nome, byte grupo, str dica)
@@ -13,14 +14,14 @@
  * str = varint(tamanho em bytes UTF-8) + bytes.
  * txt = varint 0 (vazio) | 1 + str (texto livre) | n≥2 (item n-2 do dicionário em data/dictionary.ts)
  */
-import { CARDIO_TYPES } from '../data/cardio'
+import { ACTIVITY_TYPES, CARDIO_TYPES } from '../data/cardio'
 import { COMMON_TITLES, COMMON_WARMUPS } from '../data/dictionary'
 import { EXERCISES, MUSCLE_GROUPS, type MuscleGroup } from '../data/exercises'
 import { REPS_OPTIONS, REST_OPTIONS } from '../data/options'
 import { emptyPlan, hasCardio, newExercise, sanitizePlan } from './plan'
 import type { Plan } from './types'
 
-const VERSION = 1
+const VERSION = 2
 const CUSTOM = 255
 const CATALOG_INDEX = new Map(EXERCISES.map((e, i) => [e.id, i]))
 const enc = new TextEncoder()
@@ -88,7 +89,7 @@ const fromB64Url = (s: string) => {
 export function encodeCompact(plan: Plan): string {
   const w = new Writer()
   w.byte(VERSION)
-  const active = plan.days.map((d) => d.exercises.length > 0 || d.title !== '' || d.warmup !== '' || hasCardio(d.cardio))
+  const active = plan.days.map((d) => d.exercises.length > 0 || d.title !== '' || d.warmup !== '' || hasCardio(d.cardio) || hasCardio(d.activity))
   w.byte(active.reduce((m, a, i) => (a ? m | (1 << i) : m), 0))
   plan.days.forEach((d, di) => {
     if (!active[di]) return
@@ -97,6 +98,9 @@ export function encodeCompact(plan: Plan): string {
     const ci = hasCardio(d.cardio) ? (CARDIO_TYPES as readonly string[]).indexOf(d.cardio.type) + 1 : 0
     w.byte(ci)
     if (ci > 0) { w.varint((d.cardio.minutes ?? 0) * 2); w.varint((d.cardio.km ?? 0) * 10) }
+    const ai = hasCardio(d.activity) ? (ACTIVITY_TYPES as readonly string[]).indexOf(d.activity.type) + 1 : 0
+    w.byte(ai)
+    if (ai > 0) w.varint((d.activity.minutes ?? 0) * 2)
     w.byte(d.exercises.length)
     for (const e of d.exercises) {
       const idx = CATALOG_INDEX.get(e.exId)
@@ -122,7 +126,8 @@ export function encodeCompact(plan: Plan): string {
 export function decodeCompact(s: string): Plan | null {
   try {
     const r = new Reader(fromB64Url(s))
-    if (r.byte() !== VERSION) return null
+    const version = r.byte()
+    if (version !== 1 && version !== 2) return null
     const mask = r.byte()
     const plan = emptyPlan()
     for (let di = 0; di < 7; di++) {
@@ -134,7 +139,14 @@ export function decodeCompact(s: string): Plan | null {
       if (ci > 0) {
         const type = CARDIO_TYPES[ci - 1] ?? ''
         const min = r.varint() / 2, km = r.varint() / 10
-        day.cardio = { type, minutes: min > 0 ? min : null, km: km > 0 ? km : null, done: false }
+        day.cardio = { type, minutes: min > 0 ? min : null, km: km > 0 ? km : null }
+      }
+      if (version >= 2) {
+        const ai = r.byte()
+        if (ai > 0) {
+          const min = r.varint() / 2
+          day.activity = { type: ACTIVITY_TYPES[ai - 1] ?? '', minutes: min > 0 ? min : null, km: null }
+        }
       }
       const count = r.byte()
       for (let k = 0; k < count; k++) {

@@ -1,8 +1,8 @@
 import { EXERCISE_BY_ID, type Exercise, type MuscleGroup, MUSCLE_GROUPS } from '../data/exercises'
-import { CARDIO_TYPES } from '../data/cardio'
+import { ACTIVITY_TYPES, CARDIO_TYPES } from '../data/cardio'
 import { DAY_META, type Cardio, type Day, type Plan, type PlanExercise } from './types'
 
-export const emptyCardio = (): Cardio => ({ type: '', minutes: null, km: null, done: false })
+export const emptyCardio = (): Cardio => ({ type: '', minutes: null, km: null })
 export const cardioLabel = (c: Cardio) =>
   [c.type, c.minutes != null && `${c.minutes} min`, c.km != null && `${c.km} km`].filter(Boolean).join(' · ')
 export const hasCardio = (c: Cardio) => c.type !== ''
@@ -33,7 +33,7 @@ export function emptyPlan(): Plan {
   return {
     v: 1,
     profile: { name: '', goal: '', week: '', frequency: '' },
-    days: DAY_META.map((d) => ({ key: d.key, title: '', warmup: '', cardio: emptyCardio(), exercises: [] })),
+    days: DAY_META.map((d) => ({ key: d.key, title: '', warmup: '', cardio: emptyCardio(), activity: emptyCardio(), exercises: [] })),
     updatedAt: Date.now(),
   }
 }
@@ -44,11 +44,18 @@ const num = (v: unknown, fallback: number, min = 0, max = 100000) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback
 const numOrNull = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(100000, Math.max(0, v)) : null)
 
-function sanitizeCardio(raw: unknown): Cardio {
+function sanitizeCardio(raw: unknown, kind: 'cardio' | 'activity' = 'cardio'): Cardio {
   const c = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
-  const type = (CARDIO_TYPES as readonly string[]).includes(c.type as string) ? (c.type as string) : ''
+  const list: readonly string[] = kind === 'cardio' ? CARDIO_TYPES : ACTIVITY_TYPES
+  const type = list.includes(c.type as string) ? (c.type as string) : ''
   const pos = (v: unknown) => { const n = numOrNull(v); return n && n > 0 ? n : null }
-  return { type, minutes: type ? pos(c.minutes) : null, km: type ? pos(c.km) : null, done: type !== '' && c.done === true }
+  return { type, minutes: type ? pos(c.minutes) : null, km: type && kind === 'cardio' ? pos(c.km) : null }
+}
+
+/** Natação já foi um tipo de cardio: passa para a atividade (se esta estiver livre). */
+export function splitCardio(cardio: Cardio, activity: Cardio): { cardio: Cardio; activity: Cardio } {
+  if (cardio.type === 'Natação' && !hasCardio(activity)) return { cardio: emptyCardio(), activity: { type: 'Natação', minutes: cardio.minutes, km: null } }
+  return { cardio, activity }
 }
 
 export function sanitizePlan(raw: unknown): Plan | null {
@@ -86,7 +93,7 @@ export function sanitizePlan(raw: unknown): Plan | null {
     }).map((e, i, all) => (e.biset && (i === all.length - 1 || all[i - 1]?.biset) ? { ...e, biset: undefined } : e))
     return {
       key: meta.key, title: str(dd.title, 80), warmup: str(dd.warmup, 60),
-      cardio: sanitizeCardio(dd.cardio), exercises,
+      ...splitCardio(sanitizeCardio(dd.cardio), sanitizeCardio(dd.activity, 'activity')), exercises,
     }
   })
   return {
@@ -115,6 +122,15 @@ export function dayTitle(exercises: PlanExercise[]): string {
   return 'CORE' // só abdômen e/ou panturrilha
 }
 
+/** Título do dia: grupo do treino e/ou atividade. Ex.: SUPERIOR E PILATES, PILATES E CARDIO, PILATES, CARDIO, DESCANSO. */
+export function dayHeading(d: Day): string {
+  const group = dayTitle(d.exercises)
+  const act = hasCardio(d.activity) ? d.activity.type.toUpperCase() : ''
+  if (group) return act ? `${group} E ${act}` : group
+  if (act) return hasCardio(d.cardio) ? `${act} E CARDIO` : act
+  return hasCardio(d.cardio) ? 'CARDIO' : 'DESCANSO'
+}
+
 /** Depois de mover/remover: desfaz o bi-set cujo par deixou de ser o próximo da lista. */
 export const keepPairs = (before: PlanExercise[], after: PlanExercise[]): PlanExercise[] =>
   after.map((e, i) => {
@@ -123,10 +139,10 @@ export const keepPairs = (before: PlanExercise[], after: PlanExercise[]): PlanEx
     return old && old.uid === after[i + 1]?.uid ? e : { ...e, biset: undefined }
   })
 export const isExerciseDone = (e: PlanExercise) => e.doneSets >= e.series
-export const hasProgress = (d: Day) => d.exercises.some((e) => e.doneSets > 0) || (hasCardio(d.cardio) && d.cardio.done)
+export const hasProgress = (d: Day) => d.exercises.some((e) => e.doneSets > 0)
 /** Treino concluído: todas as séries de todos os exercícios e o cardio (se houver). */
 export const dayComplete = (d: Day) =>
-  (d.exercises.length > 0 || hasCardio(d.cardio)) && d.exercises.every(isExerciseDone) && (!hasCardio(d.cardio) || d.cardio.done)
-export const resetDay = (d: Day): Day => ({ ...d, cardio: { ...d.cardio, done: false }, exercises: d.exercises.map((e) => ({ ...e, doneSets: 0 })) })
+  d.exercises.length > 0 && d.exercises.every(isExerciseDone)
+export const resetDay = (d: Day): Day => ({ ...d, exercises: d.exercises.map((e) => ({ ...e, doneSets: 0 })) })
 
 export const todayIndex = () => (new Date().getDay() + 6) % 7 // seg=0 … dom=6

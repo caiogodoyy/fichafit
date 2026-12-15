@@ -1,25 +1,26 @@
 import { useMemo, useState } from 'react'
 import { Footprints, Plus, Search } from 'lucide-react'
 import Modal from './Modal'
-import { CARDIO_TYPES } from '../data/cardio'
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 interface Props {
+  title: string
+  types: readonly string[]
   current: string
   onPick: (type: string) => void
   onClose: () => void
 }
 
-export default function CardioPicker({ current, onPick, onClose }: Props) {
+export default function CardioPicker({ title, types, current, onPick, onClose }: Props) {
   const [q, setQ] = useState('')
-  const list = useMemo(() => CARDIO_TYPES.filter((t) => !q || norm(t).includes(norm(q))), [q])
+  const list = useMemo(() => types.filter((t) => !q || norm(t).includes(norm(q))), [types, q])
   return (
-    <Modal title="Escolher cardio" onClose={onClose}>
+    <Modal title={title} onClose={onClose}>
       <div className="sticky top-0 z-10 bg-white px-4 pb-2 pt-1">
         <div className="relative">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Buscar tipo de cardio…"
+          <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Buscar…"
             className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none focus:border-emerald-brand" />
         </div>
       </div>
@@ -36,7 +37,7 @@ export default function CardioPicker({ current, onPick, onClose }: Props) {
             </button>
           </li>
         ))}
-        {list.length === 0 && <li className="p-6 text-center text-sm text-slate-500">Nenhum tipo encontrado.</li>}
+        {list.length === 0 && <li className="p-6 text-center text-sm text-slate-500">Nada encontrado.</li>}
       </ul>
     </Modal>
   )

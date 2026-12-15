@@ -67,7 +67,7 @@ O link compacto grava **posições em listas**. Nestas listas **só acrescente n
 - `COMMON_TITLES` e `COMMON_WARMUPS` em `src/data/dictionary.ts`
 - `CARDIO_TYPES` em `src/data/cardio.ts` e `MUSCLE_GROUPS` em `exercises.ts`
 
-Mudança no layout binário exige nova `VERSION` no `codec.ts` mantendo a leitura da anterior.
+`ACTIVITY_TYPES` também só acrescenta no fim. Mudança no layout binário exige nova `VERSION` no `codec.ts` mantendo a leitura da anterior.
 Link atual: `?p=` (compacto). Links antigos `?plan=` (lz-string) continuam sendo lidos.
 O link não leva os checks de "feito" nem o perfil (leva o bi-set).
 
@@ -109,12 +109,19 @@ O link não leva os checks de "feito" nem o perfil (leva o bi-set).
   mais os descansos. A faixa do dia mostra a soma do treino com os minutos de cardio (cardio só em km não soma).
   A segunda de um treino comum (6 exercícios, 19 séries) deve dar pelo menos 50 min.
 
-**Cardio** (substituiu "Observações")
-- **Um cardio por dia.** Tipo escolhido num seletor em sheet (`CardioPicker`: busca + lista de `CARDIO_TYPES`, sem categorias),
-  min e/ou km. Zero conta como vazio. Com tipo escolhido, exige min **ou** km para salvar. Na edição: "Adicionar cardio" (só sem cardio) e lixeira.
-- Travado, o cartão só aparece se houver cardio e tem **check** (`Cardio.done`, só no aparelho, fora do link). O cardio **conta para o
-  popup de parabéns** (`dayComplete`): dia só com cardio também dispara. Zerar e fechar o popup desmarcam o cardio.
-- Dia sem exercícios nem cardio mostra o aviso "Dia de recuperação" **também na edição** (decisão do usuário). Títulos do cartão do dia: `CARDIO` / `DESCANSO`.
+**Cardio e atividade** (dois blocos independentes por dia; substituíram "Observações")
+- **Um cardio e uma atividade por dia**, podendo ter os dois. `Day.cardio` (min e/ou km) e `Day.activity` (só minutos; mesma forma `Cardio`, km sempre null).
+  Mesmo componente `CardioBlock` (`kind="activity"`) e `CardioPicker` (busca + lista). Botões "Adicionar cardio" / "Adicionar atividade" e lixeira em cada um.
+- Cardio no seletor (`CARDIO_PICK`): Caminhada, Corrida, Bicicleta, Elíptico, Remo, Escada, Pular corda. `CARDIO_TYPES` (posições do link) mantém também os
+  legados Esteira, Bicicleta ergométrica e Outro (fora do seletor). Atividades (`ACTIVITY_TYPES`, `data/cardio.ts`): Natação, Pilates, Fisioterapia, Futebol,
+  Basquete, Vôlei, Yoga, Luta, Dança, Tênis. Novos tipos: só no fim da lista. Natação no cardio (ficha/link antigo) é movida para a atividade (`splitCardio`).
+- Zero conta como vazio. Salvar exige min ou km no cardio, e min na atividade.
+- **Sem check** e **fora do popup de parabéns**: os cartões são só informativos. `dayComplete` considera apenas os exercícios (dia só com
+  cardio/atividade não dispara popup); o contador `feitos / total` também. Minutos de cardio e atividade somam na duração do dia.
+- Título do dia (`dayHeading`): grupo do treino e/ou atividade pelo nome. `SUPERIOR E PILATES` (treino + atividade), `PILATES E CARDIO`, `PILATES`,
+  `CARDIO`, `DESCANSO`. Cardio só entra no título quando não há exercícios. Aba com a cor do cardio quando não há exercícios mas há cardio/atividade.
+  Sem exercícios, cardio nem atividade: "Dia de recuperação" **também na edição** (decisão do usuário).
+- Link: **VERSION 2** acrescenta, depois do cardio, byte da atividade (0 = nenhuma, 1..n = `ACTIVITY_TYPES`) + varint min×2. A v1 continua sendo lida.
 
 **Redesign (Stitch) em andamento:** fases 1–2 aplicadas (cabeçalho, cartão do dia com contador `feitos / total`, cartões de exercício, barra de descanso, popup de parabéns, logo). Título do dia mostra só o grupo (`SUPERIOR`; sem exercícios: `CARDIO` ou `DESCANSO`). Fases 1–4 aplicadas (todas as telas do design).
 

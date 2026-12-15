@@ -10,14 +10,12 @@ interface Props {
   title: string
   count: number
   sets: number
-  /** Havia cardio no dia */
-  hasCardio: boolean
   onClose: () => void
 }
 
 const COLORS = ['#10b981', '#0f172a', '#fbbf24', '#38bdf8', '#34d399', '#f472b6']
 
-export default function CelebrationModal({ dayName, title, count, sets, hasCardio, onClose }: Props) {
+export default function CelebrationModal({ dayName, title, count, sets, onClose }: Props) {
   const [pieces] = useState(() =>
     Array.from({ length: 36 }, (_, i) => ({
       left: Math.random() * 100,
@@ -55,7 +53,6 @@ export default function CelebrationModal({ dayName, title, count, sets, hasCardi
               `${title || dayName} concluído`,
               count > 0 && `${count} ${count === 1 ? 'exercício' : 'exercícios'}`,
               count > 0 && `${sets} ${sets === 1 ? 'série' : 'séries'}`,
-              hasCardio && 'cardio',
             ].filter(Boolean).join(' · ')}
           </p>
           <button type="button" onClick={() => void shareWorkoutDone(image)}

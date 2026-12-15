@@ -26,8 +26,6 @@ export interface Cardio {
   type: string
   minutes: number | null
   km: number | null
-  /** Feito hoje (não vai no link) */
-  done: boolean
 }
 
 export interface Day {
@@ -36,6 +34,8 @@ export interface Day {
   title: string
   warmup: string
   cardio: Cardio
+  /** Atividade do dia (pilates, esporte…): mesma forma do cardio, mas sem km */
+  activity: Cardio
   exercises: PlanExercise[]
 }
 

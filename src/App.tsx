@@ -10,6 +10,7 @@ import InfoModal from './components/InfoModal'
 import { estimateMinutes } from './lib/duration'
 import CelebrationModal from './components/CelebrationModal'
 import ConfirmModal, { type ConfirmState } from './components/ConfirmModal'
+import { ACTIVITY_TYPES, CARDIO_PICK } from './data/cardio'
 import CardioBlock from './components/CardioBlock'
 import CardioPicker from './components/CardioPicker'
 import DaySwapPicker from './components/DaySwapPicker'
@@ -17,7 +18,7 @@ import TemplatePicker from './components/TemplatePicker'
 import { buildPlanFromTemplate } from './data/templates'
 import ExercisePicker from './components/ExercisePicker'
 import { DAY_META, type Day, type Plan, type PlanExercise } from './lib/types'
-import { dayComplete, dayTitle, emptyCardio, emptyPlan, hasCardio, hasProgress, isExerciseDone, keepPairs, resetDay, resolveExercise, todayIndex } from './lib/plan'
+import { dayComplete, dayHeading, dayTitle, emptyCardio, emptyPlan, hasCardio, hasProgress, isExerciseDone, keepPairs, resetDay, resolveExercise, todayIndex } from './lib/plan'
 import { loadPlan, requestPersistence, savePlan } from './lib/storage'
 import { clearPlanFromLocation, readPlanFromLocation } from './lib/share'
 
@@ -37,6 +38,7 @@ export default function App() {
   const [templates, setTemplates] = useState(false)
   const [swapping, setSwapping] = useState(false)
   const [cardioPicker, setCardioPicker] = useState(false)
+  const [activityPicker, setActivityPicker] = useState(false)
   const [pending, setPending] = useState<Pending>(() => {
     const p = readPlanFromLocation()
     return p ?? null
@@ -97,17 +99,17 @@ export default function App() {
     })
   }
 
-  const dayIsEmpty = day.exercises.length === 0 && !day.warmup && !hasCardio(day.cardio)
+  const dayIsEmpty = day.exercises.length === 0 && !day.warmup && !hasCardio(day.cardio) && !hasCardio(day.activity)
   const clearDay = () =>
     setConfirm({
-      title: `Limpar ${DAY_META[dayIdx].long}?`, message: 'Exercícios, aquecimento e cardio deste dia serão apagados. A alteração só é gravada ao tocar em Salvar.',
+      title: `Limpar ${DAY_META[dayIdx].long}?`, message: 'Exercícios, aquecimento, cardio e atividade deste dia serão apagados. A alteração só é gravada ao tocar em Salvar.',
       confirmLabel: 'Limpar dia', danger: true,
-      onConfirm: () => patchDay({ title: '', warmup: '', cardio: emptyCardio(), exercises: [] }),
+      onConfirm: () => patchDay({ title: '', warmup: '', cardio: emptyCardio(), activity: emptyCardio(), exercises: [] }),
     })
   const swapDays = (to: number) => {
     const from = dayIdx
     update((p) => {
-      const content = (d: Day) => ({ title: d.title, warmup: d.warmup, cardio: d.cardio, exercises: d.exercises })
+      const content = (d: Day) => ({ title: d.title, warmup: d.warmup, cardio: d.cardio, activity: d.activity, exercises: d.exercises })
       return { ...p, days: p.days.map((d, i) => (i === from ? { ...d, ...content(p.days[to]) } : i === to ? { ...d, ...content(p.days[from]) } : d)) }
     })
     setSwapping(false)
@@ -120,11 +122,14 @@ export default function App() {
       setTimer(null)
       return
     }
-    // Salvar: cardio escolhido exige tempo ou distância
-    const bad = plan.days.findIndex((d) => hasCardio(d.cardio) && !d.cardio.minutes && !d.cardio.km)
+    // Salvar: cardio exige tempo ou distância; atividade exige tempo
+    const bad = plan.days.findIndex((d) => (hasCardio(d.cardio) && !d.cardio.minutes && !d.cardio.km) || (hasCardio(d.activity) && !d.activity.minutes))
     if (bad >= 0) {
+      const bd = plan.days[bad]
       setDayIdx(bad)
-      notify(`Cardio de ${DAY_META[bad].long}: informe o tempo (min) ou a distância (km)`)
+      notify(hasCardio(bd.cardio) && !bd.cardio.minutes && !bd.cardio.km
+        ? `Cardio de ${DAY_META[bad].long}: informe o tempo (min) ou a distância (km)`
+        : `Atividade de ${DAY_META[bad].long}: informe o tempo (min)`)
       return
     }
     savePlan(plan)
@@ -147,20 +152,16 @@ export default function App() {
   const askReplace = (c: Pick<ConfirmState, 'title' | 'message' | 'confirmLabel' | 'danger'>, next: Plan) =>
     setConfirm({ ...c, onConfirm: () => { setPlan(next); setMenu(false); notify('Ficha atualizada') } })
 
-  const planEmpty = plan.days.every((d) => d.exercises.length === 0 && !hasCardio(d.cardio) && !d.warmup)
+  const planEmpty = plan.days.every((d) => d.exercises.length === 0 && !hasCardio(d.cardio) && !hasCardio(d.activity) && !d.warmup)
   const importPlan = (p: Plan) => { setPlan({ ...p, updatedAt: Date.now() }); setLocked(true); setTimer(null); notify('Ficha importada') }
   const closePending = () => { clearPlanFromLocation(); setPending(null) }
   const estimate = useMemo(() => estimateMinutes(day.exercises), [day.exercises])
-  const duration = estimate + (day.cardio.type ? day.cardio.minutes ?? 0 : 0) // treino + cardio
-  const onCardio = (cardio: Day['cardio']) => {
-    if (locked && cardio.done && !day.cardio.done && dayComplete({ ...day, cardio })) setCelebrate(dayIdx)
-    patchDay({ cardio })
-  }
-  const itemCount = day.exercises.length + (hasCardio(day.cardio) ? 1 : 0)
-  const doneCount = day.exercises.filter(isExerciseDone).length + (hasCardio(day.cardio) && day.cardio.done ? 1 : 0)
+  const duration = estimate + (day.cardio.minutes ?? 0) + (day.activity.minutes ?? 0) // treino + cardio + atividade
+  const extraCount = (hasCardio(day.cardio) ? 1 : 0) + (hasCardio(day.activity) ? 1 : 0)
+  const itemCount = day.exercises.length
+  const doneCount = day.exercises.filter(isExerciseDone).length
   const totalSets = day.exercises.reduce((n, e) => n + e.series, 0)
-  const groupTitle = useMemo(() => dayTitle(day.exercises), [day.exercises])
-  const title = groupTitle || (hasCardio(day.cardio) ? 'CARDIO' : 'DESCANSO')
+  const title = dayHeading(day)
   const askZero = () => setConfirm({
     title: 'Zerar as séries de hoje?', message: 'As séries feitas deste dia serão zeradas. Os exercícios continuam na ficha.', confirmLabel: 'Zerar',
     onConfirm: () => {
@@ -202,7 +203,7 @@ export default function App() {
       <nav aria-label="Dias da semana" className="sticky top-[68px] z-20 no-scrollbar flex gap-1.5 overflow-x-auto border-b border-slate-200 bg-white px-3 py-2.5">
         {DAY_META.map((d, i) => {
           const n = plan.days[i].exercises.length
-          const activeRest = n === 0 && hasCardio(plan.days[i].cardio)
+          const activeRest = n === 0 && (hasCardio(plan.days[i].cardio) || hasCardio(plan.days[i].activity))
           const sel = i === dayIdx
           // Contorno = tipo do dia; a aba selecionada é preenchida com a cor do contorno
           const style = n > 0
@@ -215,7 +216,7 @@ export default function App() {
               className={`relative min-w-0 flex-1 rounded-xl border-2 px-1 py-2 text-[11px] font-extrabold uppercase transition active:scale-95 ${style}`}>
               {d.short}
               {i === todayIndex() && <span className={`absolute right-1 top-1 h-1.5 w-1.5 rounded-full ${sel ? 'bg-white' : n > 0 ? 'bg-navy-900' : 'bg-emerald-brand'}`} aria-label="hoje" />}
-              <span className="sr-only">{n > 0 ? ' (treino)' : activeRest ? ' (somente cardio)' : ' (descanso)'}</span>
+              <span className="sr-only">{n > 0 ? ' (treino)' : activeRest ? ' (somente cardio/atividade)' : ' (descanso)'}</span>
             </button>
           )
         })}
@@ -229,10 +230,10 @@ export default function App() {
             <p className="mt-1 text-[13px] tabular-nums text-slate-500">
               {day.exercises.length} {day.exercises.length === 1 ? 'exercício' : 'exercícios'} · {totalSets} {totalSets === 1 ? 'série' : 'séries'}{duration > 0 && ` · ~${duration} min`}
             </p>
-          ) : hasCardio(day.cardio) ? (
-            <p className="mt-1 text-[13px] tabular-nums text-slate-500">1 atividade{duration > 0 && ` · ~${duration} min`}</p>
+          ) : extraCount > 0 ? (
+            <p className="mt-1 text-[13px] tabular-nums text-slate-500">{extraCount} {extraCount === 1 ? 'atividade' : 'atividades'}{duration > 0 && ` · ~${duration} min`}</p>
           ) : (
-            <p className="mt-1 text-[13px] text-slate-500">Nenhum exercício ou cardio planejado</p>
+            <p className="mt-1 text-[13px] text-slate-500">Nenhum exercício, cardio ou atividade planejado</p>
           )}
         </div>
         {locked && itemCount > 0 && (
@@ -263,12 +264,12 @@ export default function App() {
       {day.exercises.length > 0 ? (
         <ExerciseTable exercises={day.exercises} locked={locked} onChange={onChange} onLoadChange={onLoadChange}
           onReorder={onReorder} onPair={onPair} onUnpair={onUnpair} onReplace={setReplacing} onRemove={onRemove} onZoom={setZoom} onTimer={(seconds, name) => setTimer({ id: Date.now(), seconds, name })} />
-      ) : !hasCardio(day.cardio) && (
+      ) : extraCount === 0 && (
         <div className="mx-4 mb-3 flex flex-col items-center gap-2 rounded-[20px] border-2 border-dashed border-slate-300 px-6 py-8 text-center">
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-500"><Moon size={22} /></span>
           <p className="text-[15px] font-semibold">Dia de recuperação</p>
           <p className="text-[13px] text-slate-500">
-            {locked ? 'Sem treinos para hoje. Se quiser adicionar exercícios ou cardio, toque em Modo Treino para editar.' : 'Nenhum exercício adicionado ainda.'}
+            {locked ? 'Sem treinos para hoje. Se quiser adicionar exercícios, cardio ou atividade, toque em Modo Treino para editar.' : 'Nenhum exercício adicionado ainda.'}
           </p>
         </div>
       )}
@@ -280,7 +281,8 @@ export default function App() {
         </button>
       )}
 
-      <CardioBlock showError={!locked} cardio={day.cardio} locked={locked} onChange={onCardio} onPickType={() => setCardioPicker(true)} />
+      <CardioBlock showError={!locked} cardio={day.cardio} locked={locked} onChange={(cardio) => patchDay({ cardio })} onPickType={() => setCardioPicker(true)} />
+      <CardioBlock kind="activity" showError={!locked} cardio={day.activity} locked={locked} onChange={(activity) => patchDay({ activity })} onPickType={() => setActivityPicker(true)} />
 
       {!locked && (
         <div className="mx-4 grid grid-cols-2 gap-3">
@@ -303,8 +305,10 @@ export default function App() {
       {picker && <ExercisePicker onClose={() => setPicker(false)} onPick={(pe) => { patchExercises((l) => [...l, pe]); setPicker(false) }} />}
       {replacing && <ExercisePicker title="Substituir exercício" submitLabel="Substituir" currentId={day.exercises.find((e) => e.uid === replacing)?.exId}
         subtitle={`Trocando ${resolveExercise(day.exercises.find((e) => e.uid === replacing) ?? day.exercises[0]).name} — mantém séries e carga`} onClose={() => setReplacing(null)} onPick={(pe) => { onReplace(replacing, pe); setReplacing(null) }} />}
-      {cardioPicker && <CardioPicker current={day.cardio.type} onClose={() => setCardioPicker(false)}
+      {cardioPicker && <CardioPicker title="Escolher cardio" types={CARDIO_PICK} current={day.cardio.type} onClose={() => setCardioPicker(false)}
         onPick={(type) => { patchDay({ cardio: { ...day.cardio, type } }); setCardioPicker(false) }} />}
+      {activityPicker && <CardioPicker title="Escolher atividade" types={ACTIVITY_TYPES} current={day.activity.type} onClose={() => setActivityPicker(false)}
+        onPick={(type) => { patchDay({ activity: { ...day.activity, type } }); setActivityPicker(false) }} />}
       {swapping && <DaySwapPicker days={plan.days} fromIdx={dayIdx} onPick={swapDays} onClose={() => setSwapping(false)} />}
       {templates && (
         <TemplatePicker onClose={() => setTemplates(false)} onPick={(t) => {
@@ -326,7 +330,6 @@ export default function App() {
           title={dayTitle(plan.days[celebrate].exercises)}
           count={plan.days[celebrate].exercises.length}
           sets={plan.days[celebrate].exercises.reduce((n, e) => n + e.series, 0)}
-          hasCardio={hasCardio(plan.days[celebrate].cardio)}
           onClose={() => {
             const i = celebrate
             update((p) => ({ ...p, days: p.days.map((d, k) => (k === i ? resetDay(d) : d)) }))
