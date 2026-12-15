@@ -2,7 +2,7 @@ import { EXERCISE_BY_ID, type Exercise, type MuscleGroup, MUSCLE_GROUPS } from '
 import { CARDIO_TYPES } from '../data/cardio'
 import { DAY_META, type Cardio, type Day, type Plan, type PlanExercise } from './types'
 
-export const emptyCardio = (): Cardio => ({ type: '', minutes: null, km: null })
+export const emptyCardio = (): Cardio => ({ type: '', minutes: null, km: null, done: false })
 export const cardioLabel = (c: Cardio) =>
   [c.type, c.minutes != null && `${c.minutes} min`, c.km != null && `${c.km} km`].filter(Boolean).join(' · ')
 export const hasCardio = (c: Cardio) => c.type !== ''
@@ -11,7 +11,7 @@ export const uid = () =>
   (globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`)
 
 export function newExercise(exId: string, partial: Partial<PlanExercise> = {}): PlanExercise {
-  return { uid: uid(), exId, series: 3, reps: '8 - 10', rest: 60, load: null, prevLoad: null, done: false, ...partial }
+  return { uid: uid(), exId, series: 3, reps: '8 - 10', rest: 60, load: null, prevLoad: null, doneSets: 0, ...partial }
 }
 
 /** Resolve os dados de exibição (catálogo ou personalizado). */
@@ -48,7 +48,7 @@ function sanitizeCardio(raw: unknown): Cardio {
   const c = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const type = (CARDIO_TYPES as readonly string[]).includes(c.type as string) ? (c.type as string) : ''
   const pos = (v: unknown) => { const n = numOrNull(v); return n && n > 0 ? n : null }
-  return { type, minutes: type ? pos(c.minutes) : null, km: type ? pos(c.km) : null }
+  return { type, minutes: type ? pos(c.minutes) : null, km: type ? pos(c.km) : null, done: type !== '' && c.done === true }
 }
 
 export function sanitizePlan(raw: unknown): Plan | null {
@@ -66,18 +66,21 @@ export function sanitizePlan(raw: unknown): Plan | null {
       const exId = str(x.exId, 80)
       if (!exId) return []
       const group = MUSCLE_GROUPS.includes(x.group as MuscleGroup) ? (x.group as MuscleGroup) : undefined
+      const series = Math.round(num(x.series, 3, 1, 99))
+      // `done: true` é o formato antigo (check único): vale como todas as séries feitas
+      const doneSets = typeof x.doneSets === 'number' ? Math.round(num(x.doneSets, 0, 0, series)) : x.done === true ? series : 0
       return [{
         uid: uid(), exId,
         name: x.name ? str(x.name, 80) : undefined,
         group,
         tip: x.tip ? str(x.tip, 160) : undefined,
         unilateral: x.unilateral === true ? true : undefined,
-        series: Math.round(num(x.series, 3, 1, 99)),
+        series,
         reps: str(x.reps, 20) || '10',
         rest: Math.round(num(x.rest, 60, 0, 3600)),
         load: numOrNull(x.load),
         prevLoad: numOrNull(x.prevLoad),
-        done: x.done === true,
+        doneSets,
       }]
     })
     return {
@@ -111,6 +114,11 @@ export function dayTitle(exercises: PlanExercise[]): string {
   return 'CORE' // só abdômen e/ou panturrilha
 }
 
-export const resetDay = (d: Day): Day => ({ ...d, exercises: d.exercises.map((e) => ({ ...e, done: false })) })
+export const isExerciseDone = (e: PlanExercise) => e.doneSets >= e.series
+export const hasProgress = (d: Day) => d.exercises.some((e) => e.doneSets > 0) || (hasCardio(d.cardio) && d.cardio.done)
+/** Treino concluído: todas as séries de todos os exercícios e o cardio (se houver). */
+export const dayComplete = (d: Day) =>
+  (d.exercises.length > 0 || hasCardio(d.cardio)) && d.exercises.every(isExerciseDone) && (!hasCardio(d.cardio) || d.cardio.done)
+export const resetDay = (d: Day): Day => ({ ...d, cardio: { ...d.cardio, done: false }, exercises: d.exercises.map((e) => ({ ...e, doneSets: 0 })) })
 
 export const todayIndex = () => (new Date().getDay() + 6) % 7 // seg=0 … dom=6

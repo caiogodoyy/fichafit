@@ -1,19 +1,23 @@
 import { useEffect, useState } from 'react'
-import { Trophy, HeartPulse, Share2 } from 'lucide-react'
+import { Trophy, Share2, X } from 'lucide-react'
 import Modal from './Modal'
 import { shareWorkoutDone } from '../lib/share'
 import { buildDoneImage } from '../lib/doneImage'
 
 interface Props {
   dayName: string
+  /** Título do dia (ex.: SUPERIOR); vazio se não houver */
+  title: string
   count: number
-  cardio?: string
+  sets: number
+  /** Havia cardio no dia */
+  hasCardio: boolean
   onClose: () => void
 }
 
 const COLORS = ['#10b981', '#0f172a', '#fbbf24', '#38bdf8', '#34d399', '#f472b6']
 
-export default function CelebrationModal({ dayName, count, cardio, onClose }: Props) {
+export default function CelebrationModal({ dayName, title, count, sets, hasCardio, onClose }: Props) {
   const [pieces] = useState(() =>
     Array.from({ length: 36 }, (_, i) => ({
       left: Math.random() * 100,
@@ -38,24 +42,25 @@ export default function CelebrationModal({ dayName, count, cardio, onClose }: Pr
       </div>
       <Modal onClose={onClose} variant="center">
         <div className="pop-in relative p-6 text-center" role="alertdialog" aria-label="Treino concluído">
-          <button type="button" onClick={() => void shareWorkoutDone(image)} aria-label="Enviar no WhatsApp" title="Enviar no WhatsApp"
-            className="absolute right-3 top-3 rounded-full p-2 text-slate-400 hover:text-emerald-brand-dark active:scale-90">
-            <Share2 size={18} />
+          <button type="button" onClick={onClose} aria-label="Fechar"
+            className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-navy-900 active:scale-90">
+            <X size={20} />
           </button>
-          <div className="trophy-bounce mx-auto mb-4 mt-2 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-brand-soft text-emerald-brand-dark">
+          <div className="trophy-bounce mx-auto mb-4 mt-2 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-soft text-emerald-brand-dark">
             <Trophy size={32} />
           </div>
-          <h2 className="font-brand text-2xl font-extrabold text-navy-900">Parabéns!</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Treino de {dayName.toLowerCase()} concluído · {count} {count === 1 ? 'exercício' : 'exercícios'}
+          <h2 className="font-headline text-2xl font-bold tracking-tight text-navy-900">Parabéns, treino feito!</h2>
+          <p className="mt-1 text-[13px] text-slate-500">
+            {[
+              `${title || dayName} concluído`,
+              count > 0 && `${count} ${count === 1 ? 'exercício' : 'exercícios'}`,
+              count > 0 && `${sets} ${sets === 1 ? 'série' : 'séries'}`,
+              hasCardio && 'cardio',
+            ].filter(Boolean).join(' · ')}
           </p>
-          {cardio && (
-            <p className="mt-2 flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-brand-dark">
-              <HeartPulse size={14} /> Falta só o cardio: {cardio}
-            </p>
-          )}
-          <button type="button" onClick={onClose} className="mt-6 w-full rounded-xl bg-navy-900 py-3 text-sm font-bold text-white active:scale-[0.98]">
-            Concluir
+          <button type="button" onClick={() => void shareWorkoutDone(image)}
+            className="mt-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-soft/60 text-[13px] font-semibold text-navy-900 active:scale-[0.98]">
+            <Share2 size={16} /> Enviar no WhatsApp
           </button>
         </div>
       </Modal>

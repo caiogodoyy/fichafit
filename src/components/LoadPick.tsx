@@ -10,7 +10,7 @@ export default function LoadPick({ value, onCommit }: { value: number | null; on
     <select aria-label="Carga em kg" value={draft ?? ''}
       onChange={(e) => setDraft(e.target.value === '' ? null : Number(e.target.value))}
       onBlur={() => onCommit(draft)}
-      className="w-full appearance-none rounded border border-navy-100 bg-white py-1 text-center text-[11px] font-extrabold outline-none focus:border-emerald-brand">
+      className="min-h-11 w-full appearance-none rounded-xl border border-slate-200 bg-slate-100 px-1 text-center text-xs font-semibold tabular-nums outline-none focus:border-emerald-brand">
       <option value="">—</option>
       {list.map((n) => <option key={n} value={n}>{String(n).replace('.', ',')} kg</option>)}
     </select>

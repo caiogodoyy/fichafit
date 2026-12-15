@@ -134,7 +134,7 @@ export function decodeCompact(s: string): Plan | null {
       if (ci > 0) {
         const type = CARDIO_TYPES[ci - 1] ?? ''
         const min = r.varint() / 2, km = r.varint() / 10
-        day.cardio = { type, minutes: min > 0 ? min : null, km: km > 0 ? km : null }
+        day.cardio = { type, minutes: min > 0 ? min : null, km: km > 0 ? km : null, done: false }
       }
       const count = r.byte()
       for (let k = 0; k < count; k++) {

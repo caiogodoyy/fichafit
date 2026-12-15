@@ -16,13 +16,16 @@ export interface PlanExercise {
   rest: number
   load: number | null
   prevLoad: number | null
-  done: boolean
+  /** Séries já feitas hoje (não vai no link) */
+  doneSets: number
 }
 
 export interface Cardio {
   type: string
   minutes: number | null
   km: number | null
+  /** Feito hoje (não vai no link) */
+  done: boolean
 }
 
 export interface Day {
