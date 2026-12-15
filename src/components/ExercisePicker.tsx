@@ -11,11 +11,14 @@ interface Props {
   onClose: () => void
   title?: string
   submitLabel?: string
+  subtitle?: string
+  /** Exercício atual (na substituição): vem marcado e não faz nada ao tocar */
+  currentId?: string
 }
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
-export default function ExercisePicker({ onPick, onClose, title = 'Adicionar exercício', submitLabel = 'Adicionar' }: Props) {
+export default function ExercisePicker({ onPick, onClose, title = 'Adicionar exercício', submitLabel = 'Adicionar', subtitle, currentId }: Props) {
   const [q, setQ] = useState('')
   const [group, setGroup] = useState<MuscleGroup | 'Todos'>('Todos')
   const [creating, setCreating] = useState(false)
@@ -69,35 +72,39 @@ export default function ExercisePicker({ onPick, onClose, title = 'Adicionar exe
 
   return (
     <Modal title={title} onClose={onClose}>
-      <div className="sticky top-0 z-10 space-y-2 bg-white p-3">
+      {subtitle && <p className="px-4 text-[13px] text-slate-500">{subtitle}</p>}
+      <div className="sticky top-0 z-10 space-y-2 bg-white p-4 pb-2">
         <div className="relative">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-navy-800/50" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar exercício…" type="search"
-            className="w-full rounded-lg border border-navy-100 py-2 pl-9 pr-3 text-sm outline-none focus:border-emerald-brand" />
+            className="min-h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm outline-none focus:border-emerald-brand" />
         </div>
         <div className="flex gap-1.5 overflow-x-auto pb-1">
           {(['Todos', ...MUSCLE_GROUPS] as const).map((g) => (
             <button key={g} type="button" onClick={() => setGroup(g)}
-              className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${group === g ? 'bg-navy-900 text-white' : 'bg-navy-50 text-navy-900'}`}>{g}</button>
+              className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold ${group === g ? 'border-navy-900 bg-navy-900 text-white' : 'border-slate-200 bg-slate-50 text-navy-900'}`}>{g}</button>
           ))}
         </div>
         <button type="button" onClick={() => setCreating(true)}
-          className="flex w-full items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-emerald-brand py-2 text-sm font-bold text-emerald-brand-dark">
+          className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-emerald-300 bg-emerald-soft/25 text-sm font-semibold text-emerald-900">
           <Plus size={16} /> Criar exercício personalizado
         </button>
       </div>
-      <ul>
+      <ul className="flex flex-col gap-2 px-4 pb-4">
         {list.map((e) => (
           <li key={e.id}>
-            <button type="button" onClick={() => onPick(newExercise(e.id))}
-              className="flex w-full items-center gap-3 border-t border-navy-100 px-3 py-2 text-left active:bg-navy-50">
+            <button type="button" onClick={() => (e.id === currentId ? onClose() : onPick(newExercise(e.id)))}
+              className={`flex min-h-14 w-full items-center gap-3 rounded-xl border px-3 py-2 text-left active:bg-slate-100 ${e.id === currentId ? 'border-emerald-300 bg-emerald-soft/30' : 'border-slate-200 bg-slate-50'}`}>
               <ExerciseThumb path={e.imagePath} alt={e.name} size={44} />
-              <span className="min-w-0"><span className="block text-sm font-bold leading-tight">{e.name}</span>
-                <span className="block text-[11px] text-emerald-brand-dark font-semibold">{e.muscleGroup}</span></span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold leading-tight">{e.name}</span>
+                <span className="block text-[12px] text-slate-500">{e.muscleGroup}</span></span>
+              {e.id === currentId
+                ? <span className="rounded-full bg-emerald-soft px-2 py-0.5 text-[11px] font-semibold text-emerald-900">Atual</span>
+                : <Plus size={18} className="shrink-0 text-emerald-brand-dark" />}
             </button>
           </li>
         ))}
-        {list.length === 0 && <li className="p-6 text-center text-sm text-navy-800/60">Nenhum exercício encontrado.</li>}
+        {list.length === 0 && <li className="p-6 text-center text-sm text-slate-500">Nenhum exercício encontrado.</li>}
       </ul>
     </Modal>
   )

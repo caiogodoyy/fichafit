@@ -5,11 +5,11 @@ interface Props {
   title?: string
   onClose: () => void
   children: ReactNode
-  /** sheet = ancorado embaixo (mobile); center = centralizado */
+  /** Mantido por compatibilidade: todos os popups surgem centralizados */
   variant?: 'sheet' | 'center'
 }
 
-export default function Modal({ title, onClose, children, variant = 'sheet' }: Props) {
+export default function Modal({ title, onClose, children }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -18,7 +18,7 @@ export default function Modal({ title, onClose, children, variant = 'sheet' }: P
 
   return (
     <div
-      className={`fixed inset-0 z-[60] flex bg-black/55 p-3 ${variant === 'sheet' ? 'items-end' : 'items-center'} justify-center`}
+      className={`fixed inset-0 z-[60] flex items-center justify-center bg-black/55 p-4`}
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -26,12 +26,12 @@ export default function Modal({ title, onClose, children, variant = 'sheet' }: P
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="safe-bottom flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+        className="flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-[24px] bg-white shadow-2xl"
       >
         {title && (
-          <div className="flex items-center justify-between border-b border-navy-100 px-4 py-3">
-            <h2 className="text-base font-extrabold">{title}</h2>
-            <button type="button" onClick={onClose} aria-label="Fechar" className="rounded-full p-1 hover:bg-navy-50"><X size={20} /></button>
+          <div className="flex items-center justify-between px-4 pb-2 pt-3">
+            <h2 className="text-xl font-bold tracking-tight">{title}</h2>
+            <button type="button" onClick={onClose} aria-label="Fechar" className="flex h-10 w-10 items-center justify-center rounded-full bg-slate-100 text-navy-900 active:scale-90"><X size={20} /></button>
           </div>
         )}
         <div className="overflow-y-auto">{children}</div>

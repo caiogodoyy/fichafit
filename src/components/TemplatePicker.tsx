@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react'
+import { useState } from 'react'
 import Modal from './Modal'
 import { TEMPLATES, type Template } from '../data/templates'
 
@@ -8,26 +8,28 @@ interface Props {
 }
 
 export default function TemplatePicker({ onPick, onClose }: Props) {
+  const [sel, setSel] = useState<Template>(TEMPLATES[0])
   return (
-    <Modal title="Carregar template" onClose={onClose}>
-      <ul>
+    <Modal title="Escolher template" onClose={onClose} variant="center">
+      <p className="px-4 text-[13px] text-slate-500">Substitui a ficha atual por uma semana pronta.</p>
+      <ul className="flex flex-col gap-2 p-4">
         {TEMPLATES.map((t) => (
           <li key={t.id}>
-            <button type="button" onClick={() => onPick(t)}
-              className="flex w-full items-center gap-3 border-b border-navy-100 px-4 py-3 text-left active:bg-navy-50">
-              <span className="min-w-0 flex-1">
-                <span className="flex items-baseline gap-2">
-                  <span className="text-sm font-extrabold">{t.name}</span>
-                  <span className="shrink-0 rounded-full bg-emerald-brand-soft px-2 py-0.5 text-[10px] font-bold text-emerald-brand-dark">{t.frequency}</span>
-                </span>
-                <span className="mt-0.5 block text-[11px] leading-snug text-navy-800/65">{t.description}</span>
+            <button type="button" onClick={() => setSel(t)} aria-pressed={sel.id === t.id}
+              className={`flex w-full flex-col gap-0.5 rounded-xl border px-3 py-2.5 text-left ${sel.id === t.id ? 'border-emerald-brand bg-emerald-soft/30' : 'border-slate-200 bg-white'}`}>
+              <span className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold">{t.name}</span>
+                <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{t.frequency}</span>
               </span>
-              <ChevronRight size={18} className="shrink-0 text-navy-800/40" aria-hidden />
+              <span className="text-[12px] leading-snug text-slate-500">{t.description}</span>
             </button>
           </li>
         ))}
       </ul>
-      <p className="px-4 py-3 text-[10px] text-navy-800/50">Os templates trazem séries, reps e descanso sugeridos. Depois é só destravar e ajustar as cargas.</p>
+      <div className="px-4 pb-4">
+        <button type="button" onClick={() => onPick(sel)} className="min-h-12 w-full rounded-xl bg-navy-900 text-sm font-semibold text-white active:scale-[0.98]">Aplicar template</button>
+        <p className="mt-2 text-center text-[11px] text-slate-400">Depois é só destravar e ajustar as cargas.</p>
+      </div>
     </Modal>
   )
 }

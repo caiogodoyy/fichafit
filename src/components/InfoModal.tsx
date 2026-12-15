@@ -14,7 +14,7 @@ function Row({ items, arrows }: { items: Item[]; arrows?: boolean }) {
         <li key={label} className="flex items-start gap-1">
           {arrows && i > 0 && <ChevronRight size={16} aria-hidden className="mt-3.5 text-slate-300" />}
           <span className="flex w-20 flex-col items-center gap-1.5 text-center">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-brand-soft text-emerald-brand-dark">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-soft text-emerald-900">
               <Icon size={20} aria-hidden />
             </span>
             <span className="text-[11px] font-semibold leading-tight text-navy-800">{label}</span>
@@ -25,13 +25,13 @@ function Row({ items, arrows }: { items: Item[]; arrows?: boolean }) {
   )
 }
 
-const heading = 'text-center text-sm font-extrabold'
+const heading = 'text-center text-[15px] font-semibold'
 const note = 'mt-3 text-center text-xs text-slate-500'
 
 export default function InfoModal({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="Como usar" onClose={onClose}>
-      <div className="divide-y divide-navy-100 px-4">
+      <div className="divide-y divide-slate-200 px-4">
         <section className="py-5">
           <h3 className={heading}>Instale no iPhone (Safari)</h3>
           <Row items={STEPS} arrows />
@@ -44,7 +44,7 @@ export default function InfoModal({ onClose }: { onClose: () => void }) {
         <section className="py-5">
           <h3 className={heading}>Compartilhar a ficha</h3>
           <Row items={SHARE} arrows />
-          <p className={note}>No iPhone: copie o link e use Menu › Importar link no app. A ficha atual é substituída.</p>
+          <p className={note}>No iPhone: copie o link e use Menu › Exportar ou importar link no app. Importar substitui a ficha atual.</p>
         </section>
       </div>
     </Modal>

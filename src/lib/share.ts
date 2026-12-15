@@ -44,22 +44,6 @@ export async function shareWorkoutDone(image: File | null) {
   sendToWhatsApp(text)
 }
 
-/** Abre o compartilhamento nativo ou o WhatsApp direto. */
-export async function shareToWhatsApp(plan: Plan): Promise<'native' | 'whatsapp' | 'cancelled'> {
-  const url = buildShareUrl(plan)
-  const text = `FichaFit — ${plan.profile.name || 'minha ficha de treino'}.\nAbra o link para importar a ficha:`
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: 'FichaFit', text, url })
-      return 'native'
-    } catch (e) {
-      if ((e as DOMException).name === 'AbortError') return 'cancelled'
-    }
-  }
-  sendToWhatsApp(`${text}\n${url}`)
-  return 'whatsapp'
-}
-
 function readPlanFromParams(params: URLSearchParams): Plan | null {
   const p = params.get('p')
   if (p) return decodePlan(p)

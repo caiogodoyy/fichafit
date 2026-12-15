@@ -8,15 +8,16 @@ export default function ImageModal({ exercise, onClose }: { exercise: Exercise; 
   const [failed, setFailed] = useState(!exercise.imagePath)
   return (
     <Modal title={exercise.name} onClose={onClose} variant="center">
-      <div className="p-4">
-        <div className="mx-auto flex aspect-square w-full items-center justify-center overflow-hidden rounded-xl bg-navy-50">
+      <div className="px-4 pb-5">
+        <span className="inline-block rounded-full bg-emerald-soft px-2.5 py-0.5 text-xs font-semibold text-emerald-900">{exercise.muscleGroup}</span>
+        <div className="mx-auto mt-3 flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
           {failed ? (
             <div className="text-center text-navy-900/40"><Dumbbell size={64} className="mx-auto" /><p className="mt-2 text-xs">Imagem não disponível</p></div>
           ) : (
             <img src={imgUrl(exercise.imagePath)} alt={exercise.name} className="h-full w-full object-contain" onError={() => setFailed(true)} />
           )}
         </div>
-        <p className="mt-3 text-sm"><span className="font-bold text-emerald-brand-dark">{exercise.muscleGroup}</span>{exercise.tip && <> · {exercise.tip}</>}</p>
+        {exercise.tip && <p className="mt-3 text-sm leading-relaxed text-slate-600">{exercise.tip}</p>}
       </div>
     </Modal>
   )
