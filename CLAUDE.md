@@ -77,7 +77,11 @@ O link não leva os checks de "feito" nem o perfil.
 - Abre sempre travado. Primeiro acesso começa com **ficha vazia**.
 - Destravado, o botão do cabeçalho é sempre **Salvar**; não há estado "Editando", faixa de aviso nem detecção de alteração.
 - **Nada é gravado durante a edição**: recarregar sem salvar descarta. Travado, as mudanças gravam na hora.
-- Check de exercício: só travado (desativado na edição). Cronômetro de descanso: só travado.
+- **Progresso por série** (só travado): o cartão do exercício inteiro é o botão (a imagem não: ela abre o detalhe).
+  Cada toque soma 1 em `doneSets` e inicia o descanso daquele exercício (barra flutuante: +15s e Pular). Anel `n/total`;
+  completo vira check cheio. Exercício concluído: toque **não faz nada**. Só zera ao fechar o popup de parabéns
+  ou pelo ícone de reiniciar do cartão do dia (só com progresso; pede confirmação; zera o dia todo, não apaga exercícios).
+  `doneSets` não vai no link; no formato antigo `done: true` vale como todas as séries.
 - Ao salvar, o blur do campo ativo é forçado antes (no iOS tocar em botão não tira o foco).
 
 **Dia**
@@ -100,9 +104,13 @@ O link não leva os checks de "feito" nem o perfil.
   A segunda de um treino comum (6 exercícios, 19 séries) deve dar pelo menos 50 min.
 
 **Cardio** (substituiu "Observações")
-- Dropdown de tipo + min e/ou km. Zero conta como vazio. Com tipo escolhido, exige min **ou** km para salvar.
-- O aviso central de dia sem exercícios ("Dia de descanso" / "Somente cardio") só aparece travado; na edição não.
-- Travado, o box só aparece se houver cardio. Dia só com cardio se chama **Somente cardio** (não "descanso ativo").
+- **Um cardio por dia.** Tipo escolhido num seletor em sheet (`CardioPicker`: busca + lista de `CARDIO_TYPES`, sem categorias),
+  min e/ou km. Zero conta como vazio. Com tipo escolhido, exige min **ou** km para salvar. Na edição: "Adicionar cardio" (só sem cardio) e lixeira.
+- Travado, o cartão só aparece se houver cardio e tem **check** (`Cardio.done`, só no aparelho, fora do link). O cardio **conta para o
+  popup de parabéns** (`dayComplete`): dia só com cardio também dispara. Zerar e fechar o popup desmarcam o cardio.
+- Dia sem exercícios nem cardio mostra o aviso "Dia de recuperação" **também na edição** (decisão do usuário). Títulos do cartão do dia: `CARDIO` / `DESCANSO`.
+
+**Redesign (Stitch) em andamento:** fases 1–2 aplicadas (cabeçalho, cartão do dia com contador `feitos / total`, cartões de exercício, barra de descanso, popup de parabéns, logo). Título do dia mostra só o grupo (`SUPERIOR`; sem exercícios: `CARDIO` ou `DESCANSO`). Fases 1–4 aplicadas (todas as telas do design).
 
 **Cores das abas:** o contorno indica o tipo (treino = navy; somente cardio = esmeralda suave; descanso = cinza
 tracejado) sobre fundo branco; a aba selecionada é preenchida com a cor do contorno. Treino tem mais destaque que cardio.
@@ -111,27 +119,32 @@ tracejado) sobre fundo branco; a aba selecionada é preenchida com a cor do cont
 **Modo Treino** (ícone de cadeado, sem emoji); o aquecimento aparece sem emoji. Na tabela a dica é cortada em uma
 linha (completa no popup da imagem).
 
-**Conclusão:** ao marcar o último exercício, popup animado de parabéns; ao fechar, reseta os checks do dia. No canto, botão discreto envia no WhatsApp
-uma imagem "Treino feito!" (`doneImage.ts`, gerada em canvas) e um texto curto, sem detalhes do treino, pelo
+**Conclusão:** ao completar todas as séries do último exercício, popup animado (confete) de parabéns; ao fechar (X), zera o progresso do dia.
+O botão "Enviar no WhatsApp" do popup envia uma imagem "Treino feito!" (`doneImage.ts`, gerada em canvas) e um texto curto, sem detalhes do treino, pelo
 compartilhamento nativo; sem suporte a arquivos, vai só o texto por `wa.me`.
 
-**Popups:** todos no padrão do app (`Modal`). **Nunca** usar `confirm`/`alert`/`prompt` do navegador.
+**Zoom e seleção:** zoom bloqueado (meta viewport, `touch-action` e eventos `gesture*` no `main.tsx`) e nenhum texto é selecionável (`user-select: none` global); só `input`/`textarea` ficam editáveis.
+
+**Popups:** todos no padrão do app (`Modal`), sempre centralizados. **Nunca** usar `confirm`/`alert`/`prompt` do navegador.
 
 **Informativo:** item "Como usar" do menu abre `InfoModal`: instalar no **iPhone** (só iPhone), por que, e
 compartilhar a ficha. Curto e guiado por ícones.
 
-**Menu:** compartilhar no WhatsApp, importar link, carregar template, como usar, apagar tudo. Importar por link só **substitui**.
-"Importar link" existe porque no iPhone o link abre no Safari, cujo `localStorage` é separado do app da tela inicial.
+**Menu** (suspenso no canto): Exportar ou importar link, Templates, Como usar, Apagar tudo (com confirmação). **Sem** compartilhar no WhatsApp.
+O popup "Exportar ou importar link" mostra o link com botão Copiar e um campo para colar. Importar só **substitui** e a confirmação é uma
+**mensagem** dentro do popup (não um popup): o primeiro toque valida e avisa, o segundo toque importa. Link aberto direto no navegador
+(`?p=`) mostra um aviso no topo com Importar/Ignorar. Existe porque no iPhone o link abre no Safari, cujo `localStorage` é separado do app da tela inicial.
+**Estado vazio** (ficha toda vazia, travado): "Monte sua ficha" com "Carregar um template" e "Começar do zero".
 
 **Marca:** navy `#0f172a`, esmeralda `#10b981` (`#059669` para texto, hover e fundo com texto branco). Fontes:
 Plus Jakarta Sans 800 no nome do app (`font-brand`), Inter no resto; empacotadas via `@fontsource-variable`
-(sem CDN, para funcionar offline). Logo, ícones e ilustrações ainda usam `#0f2147`/`#0aa890`. Título da aba do navegador: só `FichaFit`.
+(sem CDN, para funcionar offline). Logo nova: monograma F + check sobre navy (`scripts/logo-source.jpeg`, quadrado; `npm run icons` gera tudo a partir dele). As ilustrações ainda usam `#0f2147`/`#0aa890`. Título da aba do navegador: só `FichaFit`.
 
 ## Removido de propósito (não reintroduzir sem pedido)
 
 Card de aluno/objetivo/semana/frequência; campos "Foco" e duração manual; observações em texto livre;
 exportar/restaurar backup `.json`; mesclar fichas; ficha de exemplo (virou templates);
-botões de WhatsApp/copiar na tela principal; item "Copiar link" do menu.
+botões de WhatsApp/copiar na tela principal; compartilhar a ficha no WhatsApp (`shareToWhatsApp`). O Copiar vive só no popup de exportar. O WhatsApp só existe no popup de treino concluído.
 
 `Plan.profile` ainda existe no modelo, sem uso na interface.
 
