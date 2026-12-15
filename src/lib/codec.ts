@@ -8,7 +8,7 @@
  *     2 bytes (little-endian) empacotados:
  *        bits 0-3 séries (1..15; 0 = byte extra), bits 4-7 reps (0..7 índice; 15 = str),
  *        bits 8-10 descanso (0..5 índice; 7 = varint s), bit 11 tem carga, bit 12 tem carga anterior,
- *        bit 13 unilateral (só personalizados)
+ *        bit 13 unilateral (só personalizados), bit 14 bi-set (par com o próximo exercício)
  *     extras na ordem: [byte séries], [str reps], [varint descanso], [varint carga×10], [varint ant×10]
  * str = varint(tamanho em bytes UTF-8) + bytes.
  * txt = varint 0 (vazio) | 1 + str (texto livre) | n≥2 (item n-2 do dicionário em data/dictionary.ts)
@@ -106,7 +106,7 @@ export function encodeCompact(plan: Plan): string {
       if (idx === undefined) { w.str(e.name ?? ''); w.byte(e.group ? MUSCLE_GROUPS.indexOf(e.group) + 1 : 0); w.str(e.tip ?? '') }
       const seriesCode = e.series >= 1 && e.series <= 15 ? e.series : 0
       const word = seriesCode | ((ri >= 0 ? ri : 15) << 4) | ((si >= 0 ? si : 7) << 8)
-        | (e.load != null ? 1 << 11 : 0) | (e.prevLoad != null ? 1 << 12 : 0) | (e.unilateral && idx === undefined ? 1 << 13 : 0)
+        | (e.load != null ? 1 << 11 : 0) | (e.prevLoad != null ? 1 << 12 : 0) | (e.unilateral && idx === undefined ? 1 << 13 : 0) | (e.biset ? 1 << 14 : 0)
       w.byte(word & 255)
       w.byte(word >> 8)
       if (seriesCode === 0) w.byte(e.series)
@@ -161,8 +161,9 @@ export function decodeCompact(s: string): Plan | null {
         const load = word & (1 << 11) ? r.varint() / 10 : null
         const prevLoad = word & (1 << 12) ? r.varint() / 10 : null
         const unilateral = word & (1 << 13) ? true : undefined
+        const biset = word & (1 << 14) ? true as const : undefined
         if (reps === undefined || rest === undefined) return null
-        day.exercises.push(newExercise(exId, { name, group, tip, unilateral, series, reps, rest, load, prevLoad }))
+        day.exercises.push(newExercise(exId, { name, group, tip, unilateral, series, reps, rest, load, prevLoad, biset }))
       }
     }
     return sanitizePlan(plan)

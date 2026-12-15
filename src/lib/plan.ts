@@ -81,8 +81,9 @@ export function sanitizePlan(raw: unknown): Plan | null {
         load: numOrNull(x.load),
         prevLoad: numOrNull(x.prevLoad),
         doneSets,
+        biset: x.biset === true ? true : undefined,
       }]
-    })
+    }).map((e, i, all) => (e.biset && (i === all.length - 1 || all[i - 1]?.biset) ? { ...e, biset: undefined } : e))
     return {
       key: meta.key, title: str(dd.title, 80), warmup: str(dd.warmup, 60),
       cardio: sanitizeCardio(dd.cardio), exercises,
@@ -114,6 +115,13 @@ export function dayTitle(exercises: PlanExercise[]): string {
   return 'CORE' // só abdômen e/ou panturrilha
 }
 
+/** Depois de mover/remover: desfaz o bi-set cujo par deixou de ser o próximo da lista. */
+export const keepPairs = (before: PlanExercise[], after: PlanExercise[]): PlanExercise[] =>
+  after.map((e, i) => {
+    if (!e.biset) return e
+    const old = before[before.findIndex((b) => b.uid === e.uid) + 1]
+    return old && old.uid === after[i + 1]?.uid ? e : { ...e, biset: undefined }
+  })
 export const isExerciseDone = (e: PlanExercise) => e.doneSets >= e.series
 export const hasProgress = (d: Day) => d.exercises.some((e) => e.doneSets > 0) || (hasCardio(d.cardio) && d.cardio.done)
 /** Treino concluído: todas as séries de todos os exercícios e o cardio (se houver). */

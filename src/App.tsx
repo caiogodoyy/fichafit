@@ -17,7 +17,7 @@ import TemplatePicker from './components/TemplatePicker'
 import { buildPlanFromTemplate } from './data/templates'
 import ExercisePicker from './components/ExercisePicker'
 import { DAY_META, type Day, type Plan, type PlanExercise } from './lib/types'
-import { dayComplete, dayTitle, emptyCardio, emptyPlan, hasCardio, hasProgress, isExerciseDone, resetDay, resolveExercise, todayIndex } from './lib/plan'
+import { dayComplete, dayTitle, emptyCardio, emptyPlan, hasCardio, hasProgress, isExerciseDone, keepPairs, resetDay, resolveExercise, todayIndex } from './lib/plan'
 import { loadPlan, requestPersistence, savePlan } from './lib/storage'
 import { clearPlanFromLocation, readPlanFromLocation } from './lib/share'
 
@@ -64,10 +64,11 @@ export default function App() {
   const patchExercises = (fn: (list: PlanExercise[]) => PlanExercise[]) =>
     update((p) => ({ ...p, days: p.days.map((d, i) => (i === dayIdx ? { ...d, exercises: fn(d.exercises) } : d)) }))
 
-  const onChange = (uid: string, patch: Partial<PlanExercise>) => {
-    if (locked && patch.doneSets !== undefined && dayComplete({ ...day, exercises: day.exercises.map((e) => (e.uid === uid ? { ...e, ...patch } : e)) })) setCelebrate(dayIdx)
+  const onChange = (target: string | string[], patch: Partial<PlanExercise>) => {
+    const uids = Array.isArray(target) ? target : [target]
+    if (locked && patch.doneSets !== undefined && dayComplete({ ...day, exercises: day.exercises.map((e) => (uids.includes(e.uid) ? { ...e, ...patch } : e)) })) setCelebrate(dayIdx)
     patchExercises((l) => l.map((e) => {
-      if (e.uid !== uid) return e
+      if (!uids.includes(e.uid)) return e
       const n = { ...e, ...patch }
       return { ...n, doneSets: Math.min(n.doneSets, n.series) } // menos séries que as já feitas: limita
     }))
@@ -77,12 +78,14 @@ export default function App() {
       if (e.uid !== uid || e.load === load) return e
       return { ...e, load, prevLoad: e.load != null ? e.load : e.prevLoad }
     }))
-  const onMove = (from: number, to: number) =>
-    patchExercises((l) => {
-      const c = [...l]
-      c.splice(to, 0, ...c.splice(from, 1))
-      return c
-    })
+  const onReorder = (uids: string[]) =>
+    patchExercises((l) => (uids.length === l.length && uids.every((u) => l.some((e) => e.uid === u)) ? uids.map((u) => l.find((e) => e.uid === u)!) : l))
+  // O par divide séries e progresso: o 1º passa a seguir o 2º
+  const onPair = (uid: string) => patchExercises((l) => l.map((e, i) => {
+    if (e.uid === uid) return { ...e, biset: true as const, series: l[i + 1].series, doneSets: l[i + 1].doneSets }
+    return e
+  }))
+  const onUnpair = (uid: string) => patchExercises((l) => l.map((e) => (e.uid === uid ? { ...e, biset: undefined } : e)))
   // Troca só o exercício: séries, reps, descanso e carga ficam. "Ant:" era do exercício antigo.
   const onReplace = (uid: string, { exId, name, group, tip, unilateral }: PlanExercise) =>
     patchExercises((l) => l.map((e) => (e.uid === uid ? { ...e, exId, name, group, tip, unilateral, prevLoad: null, doneSets: 0 } : e)))
@@ -90,7 +93,7 @@ export default function App() {
     const pe = day.exercises.find((e) => e.uid === uid)
     if (pe) setConfirm({
       title: 'Remover exercício?', message: `"${resolveExercise(pe).name}" será removido deste dia.`,
-      confirmLabel: 'Remover', danger: true, onConfirm: () => patchExercises((l) => l.filter((e) => e.uid !== uid)),
+      confirmLabel: 'Remover', danger: true, onConfirm: () => patchExercises((l) => keepPairs(l, l.filter((e) => e.uid !== uid))),
     })
   }
 
@@ -160,7 +163,10 @@ export default function App() {
   const title = groupTitle || (hasCardio(day.cardio) ? 'CARDIO' : 'DESCANSO')
   const askZero = () => setConfirm({
     title: 'Zerar as séries de hoje?', message: 'As séries feitas deste dia serão zeradas. Os exercícios continuam na ficha.', confirmLabel: 'Zerar',
-    onConfirm: () => update((p) => ({ ...p, days: p.days.map((d, i) => (i === dayIdx ? resetDay(d) : d)) })),
+    onConfirm: () => {
+      setTimer(null)
+      update((p) => ({ ...p, days: p.days.map((d, i) => (i === dayIdx ? resetDay(d) : d)) }))
+    },
   })
 
   return (
@@ -256,7 +262,7 @@ export default function App() {
       {/* Tabela */}
       {day.exercises.length > 0 ? (
         <ExerciseTable exercises={day.exercises} locked={locked} onChange={onChange} onLoadChange={onLoadChange}
-          onMove={onMove} onReplace={setReplacing} onRemove={onRemove} onZoom={setZoom} onTimer={(seconds, name) => setTimer({ id: Date.now(), seconds, name })} />
+          onReorder={onReorder} onPair={onPair} onUnpair={onUnpair} onReplace={setReplacing} onRemove={onRemove} onZoom={setZoom} onTimer={(seconds, name) => setTimer({ id: Date.now(), seconds, name })} />
       ) : !hasCardio(day.cardio) && (
         <div className="mx-4 mb-3 flex flex-col items-center gap-2 rounded-[20px] border-2 border-dashed border-slate-300 px-6 py-8 text-center">
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-500"><Moon size={22} /></span>
@@ -324,6 +330,7 @@ export default function App() {
           onClose={() => {
             const i = celebrate
             update((p) => ({ ...p, days: p.days.map((d, k) => (k === i ? resetDay(d) : d)) }))
+            setTimer(null)
             setCelebrate(null)
           }}
         />

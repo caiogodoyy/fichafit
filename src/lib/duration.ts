@@ -15,7 +15,7 @@ export function estimateMinutes(list: PlanExercise[]): number {
     const sets = Math.max(1, pe.series)
     sec += sets * work + TRANSITION_SECONDS
     // descanso após cada série, exceto a última do treino
-    sec += (idx === list.length - 1 ? sets - 1 : sets) * Math.max(0, pe.rest)
+    sec += (idx === list.length - 1 ? sets - 1 : sets) * (pe.biset ? 0 : Math.max(0, pe.rest))
   })
   return Math.max(5, Math.round(sec / 60 / 5) * 5)
 }

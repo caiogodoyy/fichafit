@@ -18,6 +18,8 @@ export interface PlanExercise {
   prevLoad: number | null
   /** Séries já feitas hoje (não vai no link) */
   doneSets: number
+  /** Bi-set: este exercício forma par com o PRÓXIMO da lista (só no aparelho, não vai no link) */
+  biset?: true
 }
 
 export interface Cardio {

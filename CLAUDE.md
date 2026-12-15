@@ -69,7 +69,7 @@ O link compacto grava **posições em listas**. Nestas listas **só acrescente n
 
 Mudança no layout binário exige nova `VERSION` no `codec.ts` mantendo a leitura da anterior.
 Link atual: `?p=` (compacto). Links antigos `?plan=` (lz-string) continuam sendo lidos.
-O link não leva os checks de "feito" nem o perfil.
+O link não leva os checks de "feito" nem o perfil (leva o bi-set).
 
 ## Regras de comportamento (decididas pelo usuário)
 
@@ -93,6 +93,12 @@ O link não leva os checks de "feito" nem o perfil.
 - Edição permite: aquecimento (placeholder "Ex.: Mobilidade de ombro"), cardio,
   adicionar/remover exercícios, reordenar **arrastando pela alça** (sem setas),
   **substituir** tocando no nome (mantém séries, reps, descanso e carga; zera o `Ant:`), **trocar o dia inteiro com outro** (mesmo vazio) e **limpar o dia**.
+- **Bi-set** (só dois exercícios): na edição, entre dois cartões vizinhos livres há um botão só com o ícone de link; ele une os dois num
+  **cartão único** (alça só no topo, ícone de desfazer no cabeçalho do 1º, reps/carga de cada um, e **séries e descanso uma vez, no 2º**).
+  `PlanExercise.biset` fica no 1º e significa "par com o próximo"; **vai no link** (bit 14 da palavra do exercício, sem mudar `VERSION`).
+  O par divide séries e progresso (o 1º segue o 2º; `onChange` aceita lista de uids); descanso é o do 2º. Travado: um toque soma 1 série
+  nos dois e o cronômetro mostra "A + B". Arrastar move o par todo (`ExerciseTable` agrupa; `onReorder`). Remover um dos dois desfaz o par
+  (`keepPairs`). A estimativa de duração não soma o descanso do 1º.
 - Séries, reps e descanso são **dropdowns**: séries 1–8; reps `6 - 8`, `8 - 10`, `10 - 12`, `12 - 15`, `Falha`,
   `30s`, `45s`, `60s`; descanso 30–120 s. Valor importado fora da lista aparece como opção extra.
 - Carga: também **dropdown** (para não abrir o teclado): `—`, 1 em 1 kg até 40 mais múltiplos de 2,5, depois
