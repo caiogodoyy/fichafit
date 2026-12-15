@@ -1,27 +1,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Plus, RotateCcw, Moon, HeartPulse, ArrowLeftRight, Eraser, Timer } from 'lucide-react'
+import { Plus, RotateCcw, Moon, ArrowLeftRight, Eraser, ClipboardList, FileDown } from 'lucide-react'
 import Header from './components/Header'
-import { TextField } from './components/Field'
 import ExerciseTable from './components/ExerciseTable'
 import RestTimer from './components/RestTimer'
 import ImageModal from './components/ImageModal'
-import ImportModal from './components/ImportModal'
 import ImportLinkModal from './components/ImportLinkModal'
 import MenuSheet from './components/MenuSheet'
 import InfoModal from './components/InfoModal'
-import { cardioLabel } from './lib/plan'
 import { estimateMinutes } from './lib/duration'
 import CelebrationModal from './components/CelebrationModal'
 import ConfirmModal, { type ConfirmState } from './components/ConfirmModal'
 import CardioBlock from './components/CardioBlock'
+import CardioPicker from './components/CardioPicker'
 import DaySwapPicker from './components/DaySwapPicker'
 import TemplatePicker from './components/TemplatePicker'
 import { buildPlanFromTemplate } from './data/templates'
 import ExercisePicker from './components/ExercisePicker'
 import { DAY_META, type Day, type Plan, type PlanExercise } from './lib/types'
-import { dayTitle, emptyCardio, emptyPlan, hasCardio, resetDay, resolveExercise, todayIndex } from './lib/plan'
+import { dayComplete, dayTitle, emptyCardio, emptyPlan, hasCardio, hasProgress, isExerciseDone, resetDay, resolveExercise, todayIndex } from './lib/plan'
 import { loadPlan, requestPersistence, savePlan } from './lib/storage'
-import { clearPlanFromLocation, readPlanFromLocation, shareToWhatsApp } from './lib/share'
+import { clearPlanFromLocation, readPlanFromLocation } from './lib/share'
 
 type Pending = Plan | null
 
@@ -29,7 +27,7 @@ export default function App() {
   const [plan, setPlan] = useState<Plan>(loadPlan)
   const [locked, setLocked] = useState(true) // sempre abre travado
   const [dayIdx, setDayIdx] = useState(todayIndex)
-  const [timer, setTimer] = useState<{ id: number; seconds: number } | null>(null)
+  const [timer, setTimer] = useState<{ id: number; seconds: number; name: string } | null>(null)
   const [zoom, setZoom] = useState<PlanExercise | null>(null)
   const [menu, setMenu] = useState(false)
   const [info, setInfo] = useState(false)
@@ -38,6 +36,7 @@ export default function App() {
   const [replacing, setReplacing] = useState<string | null>(null) // uid do exercício a substituir
   const [templates, setTemplates] = useState(false)
   const [swapping, setSwapping] = useState(false)
+  const [cardioPicker, setCardioPicker] = useState(false)
   const [pending, setPending] = useState<Pending>(() => {
     const p = readPlanFromLocation()
     return p ?? null
@@ -66,8 +65,12 @@ export default function App() {
     update((p) => ({ ...p, days: p.days.map((d, i) => (i === dayIdx ? { ...d, exercises: fn(d.exercises) } : d)) }))
 
   const onChange = (uid: string, patch: Partial<PlanExercise>) => {
-    if (locked && patch.done === true && day.exercises.every((e) => e.uid === uid || e.done)) setCelebrate(dayIdx)
-    patchExercises((l) => l.map((e) => (e.uid === uid ? { ...e, ...patch } : e)))
+    if (locked && patch.doneSets !== undefined && dayComplete({ ...day, exercises: day.exercises.map((e) => (e.uid === uid ? { ...e, ...patch } : e)) })) setCelebrate(dayIdx)
+    patchExercises((l) => l.map((e) => {
+      if (e.uid !== uid) return e
+      const n = { ...e, ...patch }
+      return { ...n, doneSets: Math.min(n.doneSets, n.series) } // menos séries que as já feitas: limita
+    }))
   }
   const onLoadChange = (uid: string, load: number | null) =>
     patchExercises((l) => l.map((e) => {
@@ -82,7 +85,7 @@ export default function App() {
     })
   // Troca só o exercício: séries, reps, descanso e carga ficam. "Ant:" era do exercício antigo.
   const onReplace = (uid: string, { exId, name, group, tip, unilateral }: PlanExercise) =>
-    patchExercises((l) => l.map((e) => (e.uid === uid ? { ...e, exId, name, group, tip, unilateral, prevLoad: null, done: false } : e)))
+    patchExercises((l) => l.map((e) => (e.uid === uid ? { ...e, exId, name, group, tip, unilateral, prevLoad: null, doneSets: 0 } : e)))
   const onRemove = (uid: string) => {
     const pe = day.exercises.find((e) => e.uid === uid)
     if (pe) setConfirm({
@@ -138,28 +141,56 @@ export default function App() {
     } else toggleLock()
   }
 
-  const doShare = async () => {
-    setMenu(false)
-    const r = await shareToWhatsApp(plan)
-    if (r !== 'cancelled') notify(r === 'native' ? 'Compartilhado!' : 'Abrindo WhatsApp…')
-  }
-
   const askReplace = (c: Pick<ConfirmState, 'title' | 'message' | 'confirmLabel' | 'danger'>, next: Plan) =>
     setConfirm({ ...c, onConfirm: () => { setPlan(next); setMenu(false); notify('Ficha atualizada') } })
 
+  const planEmpty = plan.days.every((d) => d.exercises.length === 0 && !hasCardio(d.cardio) && !d.warmup)
+  const importPlan = (p: Plan) => { setPlan({ ...p, updatedAt: Date.now() }); setLocked(true); setTimer(null); notify('Ficha importada') }
   const closePending = () => { clearPlanFromLocation(); setPending(null) }
   const estimate = useMemo(() => estimateMinutes(day.exercises), [day.exercises])
   const duration = estimate + (day.cardio.type ? day.cardio.minutes ?? 0 : 0) // treino + cardio
-  const doneCount = day.exercises.filter((e) => e.done).length
-  const title = useMemo(() => {
-    const groups = dayTitle(day.exercises)
-    const long = DAY_META[dayIdx].long.toUpperCase()
-    return groups ? `${long} • ${groups}` : long
-  }, [dayIdx, day.exercises])
+  const onCardio = (cardio: Day['cardio']) => {
+    if (locked && cardio.done && !day.cardio.done && dayComplete({ ...day, cardio })) setCelebrate(dayIdx)
+    patchDay({ cardio })
+  }
+  const itemCount = day.exercises.length + (hasCardio(day.cardio) ? 1 : 0)
+  const doneCount = day.exercises.filter(isExerciseDone).length + (hasCardio(day.cardio) && day.cardio.done ? 1 : 0)
+  const totalSets = day.exercises.reduce((n, e) => n + e.series, 0)
+  const groupTitle = useMemo(() => dayTitle(day.exercises), [day.exercises])
+  const title = groupTitle || (hasCardio(day.cardio) ? 'CARDIO' : 'DESCANSO')
+  const askZero = () => setConfirm({
+    title: 'Zerar as séries de hoje?', message: 'As séries feitas deste dia serão zeradas. Os exercícios continuam na ficha.', confirmLabel: 'Zerar',
+    onConfirm: () => update((p) => ({ ...p, days: p.days.map((d, i) => (i === dayIdx ? resetDay(d) : d)) })),
+  })
 
   return (
     <div className="mx-auto min-h-screen max-w-md bg-slate-50 shadow-sm pb-28">
       <Header locked={locked} onToggleLock={onToggleLock} onMenu={() => setMenu(true)} />
+
+      {pending && (
+        <div role="status" className="mx-4 mt-3 rounded-2xl border border-emerald-300 bg-emerald-soft/40 p-3">
+          <p className="flex items-center gap-2 text-sm font-semibold"><FileDown size={18} className="text-emerald-900" /> Ficha recebida por link</p>
+          <p className="mt-1 text-[13px] text-slate-600">
+            {pending.days.reduce((n, d) => n + d.exercises.length, 0)} exercícios em {pending.days.filter((d) => d.exercises.length > 0).length} dias.
+            Importar substitui a sua ficha atual.
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => { importPlan(pending); closePending() }} className="min-h-11 rounded-xl bg-navy-900 text-[13px] font-semibold text-white active:scale-95">Importar</button>
+            <button type="button" onClick={closePending} className="min-h-11 rounded-xl border border-slate-300 bg-white text-[13px] font-semibold active:bg-slate-100">Ignorar</button>
+          </div>
+        </div>
+      )}
+
+      {locked && planEmpty ? (
+        <div className="flex flex-col items-center px-6 pt-16 text-center">
+          <span className="flex h-28 w-28 items-center justify-center rounded-3xl border border-slate-200 bg-white text-navy-900 shadow-sm"><ClipboardList size={56} strokeWidth={1.5} /></span>
+          <h2 className="mt-8 text-2xl font-bold tracking-tight">Monte sua ficha</h2>
+          <p className="mt-2 text-sm text-slate-500">Sem login e sem complicação. Sua semana de treinos salva direto no aparelho.</p>
+          <button type="button" onClick={() => setTemplates(true)} className="mt-6 min-h-12 w-full rounded-xl bg-navy-900 text-sm font-semibold text-white active:scale-[0.98]">Carregar um template</button>
+          <button type="button" onClick={() => setLocked(false)} className="mt-3 min-h-12 w-full rounded-xl border border-slate-300 bg-white text-sm font-semibold active:bg-slate-100">Começar do zero</button>
+        </div>
+      ) : (
+      <>
 
       {/* Abas dos dias */}
       <nav aria-label="Dias da semana" className="sticky top-[68px] z-20 no-scrollbar flex gap-1.5 overflow-x-auto border-b border-slate-200 bg-white px-3 py-2.5">
@@ -184,98 +215,112 @@ export default function App() {
         })}
       </nav>
 
-      {/* Faixa do dia */}
-      <section className="relative m-3 overflow-hidden rounded-2xl bg-navy-900 p-4 text-white shadow-md">
-        <div aria-hidden className="pointer-events-none absolute -right-6 -top-8 h-28 w-28 rounded-full bg-emerald-brand/20" />
-        <div className="relative">
-          <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
-            {day.exercises.length > 0 ? 'Treino do dia' : hasCardio(day.cardio) ? 'Somente cardio' : 'Descanso'}
-          </p>
-          <h2 className="mt-1.5 text-base font-extrabold leading-snug">{title}</h2>
-          {(duration > 0 || (locked && day.warmup)) && (
-            <p className="mt-2 flex items-start gap-1.5 text-[11px] text-white/80">
-              <Timer size={13} aria-hidden className="mt-px shrink-0" />
-              <span>{[duration > 0 && `~${duration} min`, locked && day.warmup].filter(Boolean).join(' • ')}</span>
+      {/* Cartão do dia */}
+      <section className="m-4 mb-3 flex items-center justify-between gap-3 rounded-[20px] border border-slate-200 bg-white p-4 shadow-[0_2px_10px_-2px_rgba(15,23,42,0.06)]">
+        <div className="min-w-0">
+          <h2 className="text-xl font-bold leading-snug tracking-tight text-navy-900">{title}</h2>
+          {day.exercises.length > 0 ? (
+            <p className="mt-1 text-[13px] tabular-nums text-slate-500">
+              {day.exercises.length} {day.exercises.length === 1 ? 'exercício' : 'exercícios'} · {totalSets} {totalSets === 1 ? 'série' : 'séries'}{duration > 0 && ` · ~${duration} min`}
             </p>
-          )}
-          {!locked && (
-            <label className="mt-2 flex items-center gap-2 text-[11px]"><b className="w-20 shrink-0 text-emerald-300">Aquecimento</b>
-              <TextField locked={false} value={day.warmup} onChange={(v) => patchDay({ warmup: v })} placeholder="Ex.: Mobilidade de ombro" className="text-xs text-navy-900" maxLength={60} /></label>
+          ) : hasCardio(day.cardio) ? (
+            <p className="mt-1 text-[13px] tabular-nums text-slate-500">1 atividade{duration > 0 && ` · ~${duration} min`}</p>
+          ) : (
+            <p className="mt-1 text-[13px] text-slate-500">Nenhum exercício ou cardio planejado</p>
           )}
         </div>
+        {locked && itemCount > 0 && (
+          <div className="flex shrink-0 items-center gap-2">
+            {hasProgress(day) && (
+              <button type="button" onClick={askZero} aria-label="Zerar séries do dia"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-500 active:scale-90 active:bg-slate-100">
+                <RotateCcw size={16} />
+              </button>
+            )}
+            <span className="rounded-full bg-emerald-soft px-3 py-1 text-xs font-semibold tabular-nums text-emerald-900">{doneCount} / {itemCount}</span>
+          </div>
+        )}
       </section>
+
+      {locked && day.warmup && (
+        <p className="mx-4 mb-3 text-[13px] text-slate-500"><span className="font-semibold text-navy-900">Aquecimento:</span> {day.warmup}</p>
+      )}
+      {!locked && (
+        <label className="mx-4 mb-3 flex flex-col gap-1">
+          <span className="text-[13px] font-semibold">Aquecimento</span>
+          <input type="text" value={day.warmup} maxLength={60} onChange={(e) => patchDay({ warmup: e.target.value })} placeholder="Ex.: Mobilidade de ombro"
+            className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-[15px] outline-none placeholder:text-slate-400 focus:border-emerald-brand focus:ring-2 focus:ring-emerald-soft" />
+        </label>
+      )}
 
       {/* Tabela */}
       {day.exercises.length > 0 ? (
         <ExerciseTable exercises={day.exercises} locked={locked} onChange={onChange} onLoadChange={onLoadChange}
-          onMove={onMove} onReplace={setReplacing} onRemove={onRemove} onZoom={setZoom} onTimer={(s) => setTimer({ id: Date.now(), seconds: s })} />
-      ) : locked && (
-        <div className="flex flex-col items-center gap-2 px-6 py-12 text-center text-navy-800/60">
-          {hasCardio(day.cardio) ? <HeartPulse size={36} /> : <Moon size={36} />}
-          <p className="text-sm font-semibold">{hasCardio(day.cardio) ? 'Somente cardio' : 'Dia de descanso'}</p>
-          <p className="text-xs">Destrave o cadeado para adicionar exercícios.</p>
+          onMove={onMove} onReplace={setReplacing} onRemove={onRemove} onZoom={setZoom} onTimer={(seconds, name) => setTimer({ id: Date.now(), seconds, name })} />
+      ) : !hasCardio(day.cardio) && (
+        <div className="mx-4 mb-3 flex flex-col items-center gap-2 rounded-[20px] border-2 border-dashed border-slate-300 px-6 py-8 text-center">
+          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-500"><Moon size={22} /></span>
+          <p className="text-[15px] font-semibold">Dia de recuperação</p>
+          <p className="text-[13px] text-slate-500">
+            {locked ? 'Sem treinos para hoje. Se quiser adicionar exercícios ou cardio, toque em Modo Treino para editar.' : 'Nenhum exercício adicionado ainda.'}
+          </p>
         </div>
       )}
 
       {!locked && (
-        <div className="p-3">
-          <button type="button" onClick={() => setPicker(true)}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-emerald-brand py-3 text-sm font-bold text-emerald-brand-dark active:bg-emerald-brand-soft">
-            <Plus size={18} /> Adicionar exercício
-          </button>
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setSwapping(true)}
-              className="flex items-center justify-center gap-1.5 rounded-xl border border-navy-100 py-2.5 text-xs font-bold text-navy-900 active:bg-navy-50">
-              <ArrowLeftRight size={15} /> Trocar de dia
-            </button>
-            <button type="button" onClick={clearDay} disabled={dayIsEmpty}
-              className="flex items-center justify-center gap-1.5 rounded-xl border border-red-200 py-2.5 text-xs font-bold text-red-600 active:bg-red-50 disabled:opacity-40">
-              <Eraser size={15} /> Limpar dia
-            </button>
-          </div>
-        </div>
+        <button type="button" onClick={() => setPicker(true)}
+          className="mx-4 mb-3 flex min-h-11 w-[calc(100%-2rem)] items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-emerald-300 bg-emerald-soft/25 py-3 text-[15px] font-semibold text-emerald-900 active:bg-emerald-soft/40">
+          <Plus size={20} /> Adicionar exercício
+        </button>
       )}
 
-      {/* Progresso + reset */}
-      {day.exercises.length > 0 && (
-        <div className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs">
-          <span className="font-semibold text-navy-800/70">Concluídos: <b className="text-emerald-brand-dark">{doneCount}/{day.exercises.length}</b></span>
-          <button type="button" disabled={doneCount === 0}
-            onClick={() => setConfirm({
-              title: 'Resetar treino do dia?', message: 'Todos os checks deste dia serão desmarcados.', confirmLabel: 'Resetar',
-              onConfirm: () => update((p) => ({ ...p, days: p.days.map((d, i) => (i === dayIdx ? resetDay(d) : d)) })),
-            })}
-            className="flex items-center gap-1.5 rounded-full border border-navy-100 px-3 py-1.5 font-bold text-navy-900 disabled:opacity-40 active:bg-navy-50">
-            <RotateCcw size={13} /> Resetar Treino do Dia
+      <CardioBlock showError={!locked} cardio={day.cardio} locked={locked} onChange={onCardio} onPickType={() => setCardioPicker(true)} />
+
+      {!locked && (
+        <div className="mx-4 grid grid-cols-2 gap-3">
+          <button type="button" onClick={() => setSwapping(true)}
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white text-[13px] font-semibold text-navy-900 active:bg-slate-100">
+            <ArrowLeftRight size={16} /> Trocar dia com…
+          </button>
+          <button type="button" onClick={clearDay} disabled={dayIsEmpty}
+            className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-red-100 text-[13px] font-semibold text-red-900 active:bg-red-200 disabled:opacity-40">
+            <Eraser size={16} /> Limpar dia
           </button>
         </div>
       )}
 
-      <CardioBlock showError={!locked} cardio={day.cardio} locked={locked} onChange={(cardio) => patchDay({ cardio })} />
+      </>
+      )}
 
-      {timer && <RestTimer key={timer.id} seconds={timer.seconds} onClose={() => setTimer(null)} />}
+      {timer && <RestTimer key={timer.id} seconds={timer.seconds} name={timer.name} onClose={() => setTimer(null)} />}
       {zoom && <ImageModal exercise={resolveExercise(zoom)} onClose={() => setZoom(null)} />}
       {picker && <ExercisePicker onClose={() => setPicker(false)} onPick={(pe) => { patchExercises((l) => [...l, pe]); setPicker(false) }} />}
-      {replacing && <ExercisePicker title="Substituir exercício" submitLabel="Substituir" onClose={() => setReplacing(null)} onPick={(pe) => { onReplace(replacing, pe); setReplacing(null) }} />}
+      {replacing && <ExercisePicker title="Substituir exercício" submitLabel="Substituir" currentId={day.exercises.find((e) => e.uid === replacing)?.exId}
+        subtitle={`Trocando ${resolveExercise(day.exercises.find((e) => e.uid === replacing) ?? day.exercises[0]).name} — mantém séries e carga`} onClose={() => setReplacing(null)} onPick={(pe) => { onReplace(replacing, pe); setReplacing(null) }} />}
+      {cardioPicker && <CardioPicker current={day.cardio.type} onClose={() => setCardioPicker(false)}
+        onPick={(type) => { patchDay({ cardio: { ...day.cardio, type } }); setCardioPicker(false) }} />}
       {swapping && <DaySwapPicker days={plan.days} fromIdx={dayIdx} onPick={swapDays} onClose={() => setSwapping(false)} />}
       {templates && (
         <TemplatePicker onClose={() => setTemplates(false)} onPick={(t) => {
           setTemplates(false)
+          if (planEmpty) { importPlan(buildPlanFromTemplate(t)); return }
           askReplace({ title: 'Substituir a ficha atual?', message: `Sua ficha será trocada pelo template "${t.name}". Cargas e cardio ficam vazios.`, confirmLabel: 'Substituir' }, buildPlanFromTemplate(t))
         }} />
       )}
-      {pasting && <ImportLinkModal onClose={() => setPasting(false)} onImport={(p) => { setPasting(false); setPending(p) }} />}
+      {pasting && <ImportLinkModal plan={plan} onClose={() => setPasting(false)} onImport={(p) => { setPasting(false); importPlan(p) }} />}
       {info && <InfoModal onClose={() => setInfo(false)} />}
       {menu && (
-        <MenuSheet onInfo={() => { setMenu(false); setInfo(true) }} onClose={() => setMenu(false)} onShare={doShare} onImport={() => { setMenu(false); setPasting(true) }}
+        <MenuSheet onInfo={() => { setMenu(false); setInfo(true) }} onClose={() => setMenu(false)} onLink={() => { setMenu(false); setPasting(true) }}
           onTemplates={() => { setMenu(false); setTemplates(true) }}
           onClear={() => askReplace({ title: 'Apagar toda a ficha?', message: 'Todos os dias, exercícios e cargas serão apagados. Esta ação não pode ser desfeita.', confirmLabel: 'Apagar tudo', danger: true }, emptyPlan())} />
       )}
       {celebrate !== null && (
         <CelebrationModal
           dayName={DAY_META[celebrate].long}
+          title={dayTitle(plan.days[celebrate].exercises)}
           count={plan.days[celebrate].exercises.length}
-          cardio={hasCardio(plan.days[celebrate].cardio) ? cardioLabel(plan.days[celebrate].cardio) : undefined}
+          sets={plan.days[celebrate].exercises.reduce((n, e) => n + e.series, 0)}
+          hasCardio={hasCardio(plan.days[celebrate].cardio)}
           onClose={() => {
             const i = celebrate
             update((p) => ({ ...p, days: p.days.map((d, k) => (k === i ? resetDay(d) : d)) }))
@@ -284,10 +329,6 @@ export default function App() {
         />
       )}
       {confirm && <ConfirmModal state={confirm} onClose={() => setConfirm(null)} />}
-      {pending && (
-        <ImportModal plan={pending} onCancel={closePending}
-          onReplace={() => { setPlan({ ...pending, updatedAt: Date.now() }); closePending(); notify('Ficha importada') }} />
-      )}
       <div role="status" className={`pointer-events-none fixed left-1/2 top-1/2 z-[70] -translate-x-1/2 -translate-y-1/2 w-max max-w-[90vw] rounded-full text-center bg-navy-900 px-4 py-2 text-xs font-bold text-white shadow-lg transition-opacity ${toast.visible ? 'opacity-100 duration-150' : 'opacity-0 duration-500'}`}>{toast.msg}</div>
     </div>
   )
