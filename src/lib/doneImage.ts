@@ -40,19 +40,23 @@ export async function buildDoneImage(dayName: string): Promise<File | null> {
   c.font = '500 48px "Inter Variable", sans-serif'
   c.fillText(dayName, size / 2, 740)
 
-  // Marca: logo sobre uma plaquinha branca + nome
+  // Marca: monograma (quadrado navy) com cantos arredondados + nome
   c.font = brand(60)
   const ficha = c.measureText('Ficha').width
   const total = 116 + 24 + ficha + c.measureText('Fit').width
   const x = (size - total) / 2
-  c.fillStyle = '#ffffff'
-  c.beginPath()
-  c.roundRect(x, 870, 116, 116, 28)
-  c.fill()
   if (logo.naturalWidth) {
-    const w = 90
-    const h = (w * logo.naturalHeight) / logo.naturalWidth
-    c.drawImage(logo, x + 13, 928 - h / 2, w, h)
+    c.save()
+    c.beginPath()
+    c.roundRect(x, 870, 116, 116, 28)
+    c.clip()
+    c.drawImage(logo, x, 870, 116, 116)
+    c.restore()
+    c.strokeStyle = 'rgba(255,255,255,0.18)'
+    c.lineWidth = 2
+    c.beginPath()
+    c.roundRect(x, 870, 116, 116, 28)
+    c.stroke()
   }
   c.textAlign = 'left'
   c.fillStyle = '#ffffff'
