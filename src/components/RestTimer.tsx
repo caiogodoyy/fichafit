@@ -8,23 +8,35 @@ interface Props {
 
 // <audio> (e não Web Audio) toca mesmo com a chave de silencioso do iPhone ligada.
 // Um único elemento, "destravado" num toque do usuário (exigência do iOS/Chrome).
-const alarm = new Audio(`${import.meta.env.BASE_URL}sounds/timer-end.wav`)
-alarm.preload = 'auto'
+// O destravamento toca um clipe SILENCIOSO e só depois troca para o bipe: no iOS o
+// `muted` não garantia silêncio e o bipe saía no primeiro toque ao abrir o app.
+const BEEP_URL = `${import.meta.env.BASE_URL}sounds/timer-end.wav`
+const SILENT_URL = 'data:audio/wav;base64,UklGRgwEAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YegDAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA'
+const alarm = new Audio(SILENT_URL)
+let unlocked = false
+let unlocking = false
 
-/** Chamar de dentro do toque que inicia o descanso. */
+function useBeepSource() {
+  if (!alarm.src.endsWith('sounds/timer-end.wav')) { alarm.src = BEEP_URL; alarm.load() }
+}
+
+/** Chamar de dentro do toque que inicia o descanso. Só age uma vez: toques seguidos não podem se atropelar. */
 export function unlockAlarm() {
+  if (unlocked || unlocking) return
   try {
     const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession
     if (session) session.type = 'playback'
-    alarm.muted = true
-    void alarm.play().then(() => { alarm.pause(); alarm.currentTime = 0; alarm.muted = false },
-      () => { alarm.muted = false })
-  } catch { /* sem áudio */ }
+    unlocking = true
+    alarm.play().then(
+      () => { alarm.pause(); unlocked = true; useBeepSource() },
+      () => { /* tenta de novo no próximo toque */ },
+    ).finally(() => { unlocking = false })
+  } catch { unlocking = false /* sem áudio */ }
 }
 
 function beep() {
   try {
-    alarm.muted = false
+    useBeepSource()
     alarm.currentTime = 0
     void alarm.play().catch(() => { /* bloqueado pelo navegador */ })
   } catch { /* sem áudio */ }
