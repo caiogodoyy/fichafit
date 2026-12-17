@@ -15,7 +15,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.png', 'favicon-32.png', 'apple-touch-icon.png', 'logo-mark.png', 'exercises/*.png', 'exercises/*.webp'],
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,webp,svg,ico}', '**/*-latin*.woff2'],
+        globPatterns: ['**/*.{js,css,html,png,webp,svg,ico,wav}', '**/*-latin*.woff2'],
         navigateFallback: 'index.html',
         // Imagens de exercícios: cache em tempo de execução (offline após 1º uso)
         runtimeCaching: [

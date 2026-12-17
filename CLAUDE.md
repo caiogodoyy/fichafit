@@ -81,6 +81,9 @@ O link não leva os checks de "feito" nem o perfil (leva o bi-set).
   Cada toque soma 1 em `doneSets` e inicia o descanso daquele exercício (barra flutuante: +15s e Pular). Anel `n/total`;
   completo vira check cheio. Exercício concluído: toque **não faz nada**. Só zera ao fechar o popup de parabéns
   ou pelo ícone de reiniciar do cartão do dia (só com progresso; pede confirmação; zera o dia todo, não apaga exercícios).
+  Ao fim do descanso toca `public/sounds/timer-end.wav` (sem vibração) via `<audio>`, não Web Audio, para soar com o iPhone no silencioso;
+  o elemento é destravado no toque da série (`unlockAlarm`).
+  A tela do celular fica ligada (Wake Lock em `RestTimer`) só enquanto o descanso corre; solta ao concluir/pular.
   `doneSets` não vai no link; no formato antigo `done: true` vale como todas as séries.
 - Ao salvar, o blur do campo ativo é forçado antes (no iOS tocar em botão não tira o foco).
 

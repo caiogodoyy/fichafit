@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Plus, RotateCcw, Moon, ArrowLeftRight, Eraser, ClipboardList, FileDown } from 'lucide-react'
 import Header from './components/Header'
 import ExerciseTable from './components/ExerciseTable'
-import RestTimer from './components/RestTimer'
+import RestTimer, { unlockAlarm } from './components/RestTimer'
 import ImageModal from './components/ImageModal'
 import ImportLinkModal from './components/ImportLinkModal'
 import MenuSheet from './components/MenuSheet'
@@ -263,7 +263,7 @@ export default function App() {
       {/* Tabela */}
       {day.exercises.length > 0 ? (
         <ExerciseTable exercises={day.exercises} locked={locked} onChange={onChange} onLoadChange={onLoadChange}
-          onReorder={onReorder} onPair={onPair} onUnpair={onUnpair} onReplace={setReplacing} onRemove={onRemove} onZoom={setZoom} onTimer={(seconds, name) => setTimer({ id: Date.now(), seconds, name })} />
+          onReorder={onReorder} onPair={onPair} onUnpair={onUnpair} onReplace={setReplacing} onRemove={onRemove} onZoom={setZoom} onTimer={(seconds, name) => { unlockAlarm(); setTimer({ id: Date.now(), seconds, name }) }} />
       ) : extraCount === 0 && (
         <div className="mx-4 mb-3 flex flex-col items-center gap-2 rounded-[20px] border-2 border-dashed border-slate-300 px-6 py-8 text-center">
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-slate-100 text-slate-500"><Moon size={22} /></span>

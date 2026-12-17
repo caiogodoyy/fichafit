@@ -6,21 +6,28 @@ interface Props {
   onClose: () => void
 }
 
+// <audio> (e não Web Audio) toca mesmo com a chave de silencioso do iPhone ligada.
+// Um único elemento, "destravado" num toque do usuário (exigência do iOS/Chrome).
+const alarm = new Audio(`${import.meta.env.BASE_URL}sounds/timer-end.wav`)
+alarm.preload = 'auto'
+
+/** Chamar de dentro do toque que inicia o descanso. */
+export function unlockAlarm() {
+  try {
+    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession
+    if (session) session.type = 'playback'
+    alarm.muted = true
+    void alarm.play().then(() => { alarm.pause(); alarm.currentTime = 0; alarm.muted = false },
+      () => { alarm.muted = false })
+  } catch { /* sem áudio */ }
+}
+
 function beep() {
   try {
-    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
-    const ctx = new Ctx()
-    ;[0, 0.25, 0.5].forEach((t) => {
-      const o = ctx.createOscillator()
-      const g = ctx.createGain()
-      o.frequency.value = 880
-      g.gain.value = 0.2
-      o.connect(g).connect(ctx.destination)
-      o.start(ctx.currentTime + t)
-      o.stop(ctx.currentTime + t + 0.15)
-    })
+    alarm.muted = false
+    alarm.currentTime = 0
+    void alarm.play().catch(() => { /* bloqueado pelo navegador */ })
   } catch { /* sem áudio */ }
-  navigator.vibrate?.([200, 100, 200, 100, 400])
 }
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
@@ -43,6 +50,28 @@ export default function RestTimer({ seconds, name, onClose }: Props) {
     }, 250)
     return () => window.clearInterval(id)
   }, [])
+
+  // Mantém a tela ligada enquanto o descanso corre; o navegador solta o lock ao
+  // sair do app, então pedimos de novo quando a página volta a ficar visível.
+  useEffect(() => {
+    if (finished || !navigator.wakeLock) return
+    let lock: WakeLockSentinel | null = null
+    let active = true
+    const request = () => {
+      navigator.wakeLock.request('screen').then((l) => {
+        if (active) lock = l
+        else void l.release()
+      }, () => { /* sem permissão ou economia de bateria */ })
+    }
+    const onVisible = () => { if (document.visibilityState === 'visible') request() }
+    request()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      active = false
+      document.removeEventListener('visibilitychange', onVisible)
+      void lock?.release()
+    }
+  }, [finished])
 
   const add = () => {
     const n = left + 15
